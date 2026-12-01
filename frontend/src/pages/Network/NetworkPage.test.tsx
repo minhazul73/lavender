@@ -410,5 +410,51 @@ describe('NetworkPage', () => {
       expect(await screen.findByText(/14\.5 ms/i)).toBeInTheDocument();
       expect(screen.getAllByText('93.184.216.34').length).toBeGreaterThan(0);
     });
+
+    it('surfaces toast errors when ping preset and quick DNS requests reject', async () => {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/ping')) {
+          return Promise.reject(new Error('Ping service unreachable'));
+        }
+        if (url.includes('/dns-query')) {
+          return Promise.reject(new Error('DNS resolver timeout'));
+        }
+        return Promise.resolve(mockNetworkData);
+      });
+
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <NetworkPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      await screen.findByText('eth0');
+
+      const connTabBtn = screen.getByRole('button', { name: /Connectivity/i });
+      act(() => {
+        fireEvent.click(connTabBtn);
+      });
+
+      const gatewayBtn = await screen.findByRole('button', { name: /^Gateway$/i });
+      act(() => {
+        fireEvent.click(gatewayBtn);
+      });
+
+      expect(await screen.findByText('Ping service unreachable')).toBeInTheDocument();
+
+      const dnsTabBtn = screen.getByRole('button', { name: /DNS/i });
+      act(() => {
+        fireEvent.click(dnsTabBtn);
+      });
+
+      const presetBtn = await screen.findByRole('button', { name: 'cloudflare.com' });
+      act(() => {
+        fireEvent.click(presetBtn);
+      });
+
+      expect(await screen.findByText('DNS resolver timeout')).toBeInTheDocument();
+    });
   });
 });

@@ -122,7 +122,7 @@ export function useNetworkData(): NetworkDataState {
   }, [addToast]);
 
   useEffect(() => {
-    loadNetwork();
+    void loadNetwork();
   }, [loadNetwork]);
 
   // WiFi Scan
@@ -164,7 +164,9 @@ export function useNetworkData(): NetworkDataState {
 
   const handleRunPing = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    executePing(pingTarget, pingCount);
+    void executePing(pingTarget, pingCount).catch((err: unknown) => {
+      addToast(err instanceof Error ? err.message : 'Ping execution failed', 'error');
+    });
   };
 
   const handleSetPingPreset = (preset: string) => {
@@ -173,7 +175,9 @@ export function useNetworkData(): NetworkDataState {
       resolvedTarget = data?.summary?.default_gateway || '192.168.1.1';
     }
     setPingTarget(resolvedTarget);
-    executePing(resolvedTarget, pingCount);
+    void executePing(resolvedTarget, pingCount).catch((err: unknown) => {
+      addToast(err instanceof Error ? err.message : 'Ping execution failed', 'error');
+    });
   };
 
   // DNS Query execution
@@ -199,12 +203,16 @@ export function useNetworkData(): NetworkDataState {
 
   const handleRunDns = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    executeDns(dnsDomain);
+    void executeDns(dnsDomain).catch((err: unknown) => {
+      addToast(err instanceof Error ? err.message : 'DNS lookup failed', 'error');
+    });
   };
 
   const handleQuickDns = (domain: string) => {
     setDnsDomain(domain);
-    executeDns(domain);
+    void executeDns(domain).catch((err: unknown) => {
+      addToast(err instanceof Error ? err.message : 'DNS lookup failed', 'error');
+    });
   };
 
   // Connectivity Health Check Probes
