@@ -81,7 +81,10 @@ export const ProcessesPage: React.FC = () => {
     return counts;
   }, [data?.processes]);
 
-  const uniqueUsers = useMemo(() => Object.keys(userCounts).sort(), [userCounts]);
+  const uniqueUsers = useMemo(
+    () => Object.keys(userCounts).sort((a, b) => a.localeCompare(b)),
+    [userCounts]
+  );
 
   const userOptions = useMemo<SelectOption[]>(() => {
     const list: SelectOption[] = [{ value: 'all', label: `All Users (${data?.processes?.length || 0})` }];

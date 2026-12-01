@@ -182,4 +182,29 @@ describe('ProcessesPage', () => {
     // Ensure raw KB value is NEVER formatted as percentage
     expect(screen.queryByText(/120000\.0%/)).toBeNull();
   });
+
+  it('sorts user filter options case-insensitively with localeCompare', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...mockProcessesData,
+      processes: [
+        { pid: 1, user: 'Bob', cpu: 1.0, mem: 1024, mem_pct: 1.0, command: 'cmd1', name: 'cmd1', stat: 'S', time: '0:01' },
+        { pid: 2, user: 'alice', cpu: 1.0, mem: 1024, mem_pct: 1.0, command: 'cmd2', name: 'cmd2', stat: 'S', time: '0:01' },
+        { pid: 3, user: 'charlie', cpu: 1.0, mem: 1024, mem_pct: 1.0, command: 'cmd3', name: 'cmd3', stat: 'S', time: '0:01' },
+      ],
+    });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <ProcessesPage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    await screen.findByText('cmd1');
+
+    const userSelect = screen.getByLabelText(/user:/i) as HTMLSelectElement;
+    const optionValues = Array.from(userSelect.options).map((opt) => opt.value);
+    expect(optionValues).toEqual(['all', 'alice', 'Bob', 'charlie']);
+  });
 });
