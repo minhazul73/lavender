@@ -1,5 +1,5 @@
 import React from 'react';
-import type { FileItem } from '../../api/types/storage';
+import type { FileItem, FileSortColumn, FileSortOrder } from '../../api/types/storage';
 import { FileListView } from './FileListView';
 import { FileGridView } from './FileGridView';
 
@@ -16,9 +16,9 @@ export interface FileListTableProps {
   onPreview: (path: string) => void;
   onRename: (item: FileItem) => void;
   onDelete: (paths: string[]) => void;
-  sortBy: 'name' | 'size' | 'modified';
-  sortOrder: 'asc' | 'desc';
-  onSort: (column: 'name' | 'size' | 'modified') => void;
+  sortBy: FileSortColumn;
+  sortOrder: FileSortOrder;
+  onSort: (column: FileSortColumn) => void;
   onRetry: () => void;
 }
 

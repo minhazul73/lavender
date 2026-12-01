@@ -294,13 +294,17 @@ export const UsersPage: React.FC = () => {
 
   // Copy public key to clipboard
   const handleCopyKey = (keyText: string, index: number) => {
-    void copyToClipboard(keyText, String(index)).then((ok) => {
-      if (ok) {
-        addToast('Public key copied to clipboard', 'info');
-      } else {
+    copyToClipboard(keyText, String(index))
+      .then((ok) => {
+        if (ok) {
+          addToast('Public key copied to clipboard', 'info');
+        } else {
+          addToast('Failed to copy public key to clipboard', 'error');
+        }
+      })
+      .catch(() => {
         addToast('Failed to copy public key to clipboard', 'error');
-      }
-    });
+      });
   };
 
   // Open Edit Groups Modal

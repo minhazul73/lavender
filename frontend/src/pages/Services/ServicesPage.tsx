@@ -72,7 +72,7 @@ export const ServicesPage: React.FC = () => {
   const handleOpenDetail = (name: string, scope?: string) => {
     const isUser = scope === 'user';
     setViewingService({ name, isUser });
-    void fetchServiceDetail(name, isUser);
+    fetchServiceDetail(name, isUser).catch(() => {});
   };
 
   const handleOpenLogs = async (unit: string) => {
@@ -159,7 +159,7 @@ export const ServicesPage: React.FC = () => {
       if (res.success) {
         addToast(`Service ${pendingAction.unit} ${pendingAction.action}ed successfully`, 'success');
         setPendingAction(null);
-        void refresh();
+        refresh();
         if (viewingService && viewingService.name === pendingAction.unit) {
           await fetchServiceDetail(viewingService.name, viewingService.isUser);
         }
@@ -258,9 +258,7 @@ export const ServicesPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary services-refresh-btn"
-              onClick={() => {
-                void refresh();
-              }}
+              onClick={() => refresh()}
               disabled={loading || refreshing}
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
@@ -384,7 +382,7 @@ export const ServicesPage: React.FC = () => {
                               className="btn btn-xs btn-info svc-logs-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                void handleOpenLogs(name);
+                                handleOpenLogs(name).catch(() => {});
                               }}
                             >
                               Logs
@@ -471,7 +469,7 @@ export const ServicesPage: React.FC = () => {
             })
           }
           onViewLogs={(unit) => {
-            void handleOpenLogs(unit);
+            handleOpenLogs(unit).catch(() => {});
           }}
         />
       )}
@@ -484,7 +482,7 @@ export const ServicesPage: React.FC = () => {
           loading={logsLoading}
           onClose={() => setSelectedLogsUnit(null)}
           onRefresh={() => {
-            void handleOpenLogs(selectedLogsUnit);
+            handleOpenLogs(selectedLogsUnit).catch(() => {});
           }}
         />
       )}

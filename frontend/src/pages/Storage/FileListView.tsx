@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckSquare, Square, Folder, Download, Edit3, Trash2 } from 'lucide-react';
-import type { FileItem } from '../../api/types/storage';
+import type { FileItem, FileSortColumn, FileSortOrder } from '../../api/types/storage';
 import { getFileCategoryIcon } from './fileCategoryIcon';
 
 export interface FileListViewProps {
@@ -12,9 +12,9 @@ export interface FileListViewProps {
   onPreview: (path: string) => void;
   onRename: (item: FileItem) => void;
   onDelete: (paths: string[]) => void;
-  sortBy: 'name' | 'size' | 'modified';
-  sortOrder: 'asc' | 'desc';
-  onSort: (column: 'name' | 'size' | 'modified') => void;
+  sortBy: FileSortColumn;
+  sortOrder: FileSortOrder;
+  onSort: (column: FileSortColumn) => void;
 }
 
 export const FileListView: React.FC<FileListViewProps> = ({
@@ -30,18 +30,18 @@ export const FileListView: React.FC<FileListViewProps> = ({
   sortOrder,
   onSort,
 }) => {
-  const getAriaSort = (col: 'name' | 'size' | 'modified'): 'ascending' | 'descending' | 'none' => {
+  const getAriaSort = (col: FileSortColumn): 'ascending' | 'descending' | 'none' => {
     if (sortBy !== col) return 'none';
     return sortOrder === 'asc' ? 'ascending' : 'descending';
   };
 
-  const getSortIndicator = (col: 'name' | 'size' | 'modified'): string => {
+  const getSortIndicator = (col: FileSortColumn): string => {
     if (sortBy !== col) return '';
     return sortOrder === 'asc' ? '▲' : '▼';
   };
 
   const renderSortableTh = (
-    col: 'name' | 'size' | 'modified',
+    col: FileSortColumn,
     label: string,
     className: string,
     width?: string

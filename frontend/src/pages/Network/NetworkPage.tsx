@@ -42,13 +42,17 @@ export const NetworkPage: React.FC = () => {
   // Copy helper
   const handleCopy = (text: string, key: string, label: string) => {
     if (!text) return;
-    void copyToClipboard(text, key).then((ok) => {
-      if (ok) {
-        addToast(`Copied ${label} to clipboard`, 'info');
-      } else {
+    copyToClipboard(text, key)
+      .then((ok) => {
+        if (ok) {
+          addToast(`Copied ${label} to clipboard`, 'info');
+        } else {
+          addToast(`Failed to copy ${label} to clipboard`, 'error');
+        }
+      })
+      .catch(() => {
         addToast(`Failed to copy ${label} to clipboard`, 'error');
-      }
-    });
+      });
   };
 
   // Data & action hook

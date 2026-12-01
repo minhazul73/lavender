@@ -33,32 +33,27 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = '480px',
   disableClose = false,
 }) => {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const wasOpenRef = useRef(false);
   const titleId = useId();
 
-  if (isOpen && !wasOpenRef.current && typeof document !== 'undefined') {
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  }
-
   useEffect(() => {
-    wasOpenRef.current = isOpen;
-    if (!isOpen) {
-      previousFocusRef.current = null;
-      return;
-    }
+    if (!isOpen) return;
 
     const dialog = dialogRef.current;
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && (!dialog || !dialog.contains(activeEl))) {
+      previousFocusRef.current = activeEl;
+    }
+
     if (dialog && !dialog.contains(document.activeElement)) {
       const focusable = getFocusableElements(dialog);
       (focusable[0] ?? dialog).focus();
     }
 
     return () => {
-      wasOpenRef.current = false;
       const opener = previousFocusRef.current;
+      previousFocusRef.current = null;
       if (opener && opener.isConnected) {
         opener.focus();
       }
@@ -125,11 +120,11 @@ export const Modal: React.FC<ModalProps> = ({
       }}
       role="presentation"
     >
-      <div
+      <dialog
+        open
         ref={dialogRef}
         className="modal-content"
         style={{ maxWidth }}
-        role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
@@ -148,7 +143,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
         <div className="modal-body">{children}</div>
-      </div>
+      </dialog>
     </div>
   );
 };

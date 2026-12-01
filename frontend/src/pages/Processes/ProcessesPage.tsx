@@ -67,14 +67,14 @@ export const ProcessesPage: React.FC = () => {
   }, [sortBy, addToast]);
 
   useEffect(() => {
-    void loadProcesses();
+    loadProcesses().catch(() => {});
   }, [loadProcesses]);
 
   useEffect(() => {
     if (!autoRefresh) return;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        void loadProcesses(true);
+        loadProcesses(true).catch(() => {});
       }
     }, 5000);
     return () => clearInterval(timer);
@@ -371,7 +371,7 @@ export const ProcessesPage: React.FC = () => {
             <button
               className="btn btn-secondary processes-refresh-btn"
               onClick={() => {
-                void loadProcesses(true);
+                loadProcesses(true).catch(() => {});
               }}
               disabled={loading || refreshing}
             >
