@@ -247,6 +247,7 @@ describe('ServicesPage', () => {
         await Promise.resolve();
       });
       expect(writeText).toHaveBeenCalledWith('sshd.service');
+      expect(copyNameBtn).not.toHaveClass('copied');
 
       const logsBtn = screen.getAllByRole('button', { name: 'Logs' })[0];
       act(() => {
@@ -259,6 +260,107 @@ describe('ServicesPage', () => {
         await Promise.resolve();
       });
       expect(writeText).toHaveBeenCalledWith('line1\nline2');
+      expect(within(copyLogsBtn).getByText('Copy')).toBeInTheDocument();
+      expect(within(copyLogsBtn).queryByText('Copied')).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
+
+  it('shows copied indicators in service detail and logs modals only after write resolves', async () => {
+    const originalClipboard = navigator.clipboard;
+    let resolveNameWrite!: () => void;
+    let resolveLogsWrite!: () => void;
+    const writeText = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveNameWrite = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveLogsWrite = resolve;
+          })
+      );
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.includes('/api/system/logs')) {
+        return Promise.resolve({ logs: 'line1\nline2' });
+      }
+      if (url.includes('/api/system/services/')) {
+        return Promise.resolve({
+          name: 'sshd.service',
+          user: false,
+          output: 'active output',
+          active: true,
+          active_state: 'active',
+          sub_state: 'running',
+          description: 'OpenSSH server daemon',
+          unit_file_state: 'enabled',
+          since: 'Mon',
+          tasks: '1',
+          main_pid: 100,
+          process_name: 'sshd',
+          memory: '4M',
+          cpu: '1ms',
+          docs: '',
+        });
+      }
+      return Promise.resolve({ services: mockServices, count: 3 });
+    });
+
+    try {
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ServicesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      const sshdRow = await screen.findByText('sshd.service');
+      act(() => {
+        fireEvent.click(sshdRow);
+      });
+
+      const copyNameBtn = await screen.findByTitle('Copy service name');
+      act(() => {
+        fireEvent.click(copyNameBtn);
+      });
+      expect(copyNameBtn).not.toHaveClass('copied');
+
+      await act(async () => {
+        resolveNameWrite();
+        await Promise.resolve();
+      });
+      expect(copyNameBtn).toHaveClass('copied');
+
+      const logsBtn = screen.getAllByRole('button', { name: 'Logs' })[0];
+      act(() => {
+        fireEvent.click(logsBtn);
+      });
+
+      const copyLogsBtn = await screen.findByTitle('Copy logs');
+      act(() => {
+        fireEvent.click(copyLogsBtn);
+      });
+      expect(within(copyLogsBtn).queryByText('Copied')).not.toBeInTheDocument();
+
+      await act(async () => {
+        resolveLogsWrite();
+        await Promise.resolve();
+      });
+      expect(within(copyLogsBtn).getByText('Copied')).toBeInTheDocument();
     } finally {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
