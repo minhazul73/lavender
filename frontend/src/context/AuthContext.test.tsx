@@ -195,7 +195,7 @@ describe('AuthContext', () => {
     expect(window.location.pathname).toBe('/');
   });
 
-  it('propagates logout API error while still clearing session and redirecting', async () => {
+  it('propagates logout API error while preserving authenticated state and location', async () => {
     const originalLocation = window.location;
     const mockLocation = { ...originalLocation, pathname: '/services', href: 'http://localhost/services' };
     Object.defineProperty(window, 'location', {
@@ -248,6 +248,63 @@ describe('AuthContext', () => {
 
       expect(caughtError).toBeInstanceOf(Error);
       expect((caughtError as Error).message).toBe('Network failure');
+      expect(screen.getByTestId('user').textContent).toBe('alice');
+      expect(mockLocation.href).toBe('http://localhost/services');
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        writable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it('clears session and redirects to custom target when logout succeeds', async () => {
+    const originalLocation = window.location;
+    const mockLocation = { ...originalLocation, pathname: '/services', href: 'http://localhost/services' };
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      writable: true,
+      value: mockLocation,
+    });
+
+    try {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/auth/config')) {
+          return Promise.resolve({ require_auth_for_homepage: false });
+        }
+        return Promise.resolve({
+          username: 'alice',
+          uid: 1000,
+          gid: 1000,
+          home: '/home/alice',
+          shell: '/bin/bash',
+          groups: ['wheel'],
+          is_admin: false,
+        });
+      });
+      (api.post as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+
+      let logoutFn!: (redirectTo?: string) => Promise<void>;
+      const CaptureLogout = () => {
+        const { session, loading, logout } = useAuth();
+        logoutFn = logout;
+        if (loading) return <div>Loading...</div>;
+        return <div data-testid="user">{session ? session.username : 'Anonymous'}</div>;
+      };
+
+      render(
+        <AuthProvider>
+          <CaptureLogout />
+        </AuthProvider>
+      );
+
+      expect(await screen.findByText('alice')).toBeInTheDocument();
+
+      await act(async () => {
+        await logoutFn('/goodbye');
+      });
+
       expect(await screen.findByText('Anonymous')).toBeInTheDocument();
       expect(mockLocation.href).toBe('/goodbye');
     } finally {
