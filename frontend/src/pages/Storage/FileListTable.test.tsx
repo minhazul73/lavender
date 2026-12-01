@@ -41,11 +41,10 @@ const sampleItems: FileItem[] = [
 ];
 
 describe('FileListTable keyboard and semantic accessibility', () => {
-  it('supports keyboard activation on list rows and sort buttons', () => {
+  it('preserves native row semantics and puts keyboard activation in the Name cell', () => {
     const onNavigate = vi.fn();
     const onPreview = vi.fn();
     const onSort = vi.fn();
-    const onRename = vi.fn();
 
     render(
       <FileListTable
@@ -59,7 +58,7 @@ describe('FileListTable keyboard and semantic accessibility', () => {
         onToggleSelect={vi.fn()}
         onNavigate={onNavigate}
         onPreview={onPreview}
-        onRename={onRename}
+        onRename={vi.fn()}
         onDelete={vi.fn()}
         sortBy="name"
         sortOrder="asc"
@@ -73,24 +72,30 @@ describe('FileListTable keyboard and semantic accessibility', () => {
     expect(onSort).toHaveBeenCalledWith('name');
 
     const docsRow = screen.getByText('docs').closest('tr') as HTMLElement;
-    expect(docsRow).toHaveAttribute('role', 'button');
-    expect(docsRow).toHaveAttribute('tabindex', '0');
+    expect(docsRow).not.toHaveAttribute('role', 'button');
+    expect(docsRow).not.toHaveAttribute('tabindex');
 
-    fireEvent.keyDown(docsRow, { key: 'Enter' });
+    const docsTrigger = screen.getByTitle('docs');
+    expect(docsTrigger.tagName).toBe('BUTTON');
+    expect(docsTrigger).toHaveAttribute('type', 'button');
+    fireEvent.click(docsTrigger);
     expect(onNavigate).toHaveBeenCalledWith('/home/user/docs');
 
-    const fileRow = screen.getByText('readme.txt').closest('tr') as HTMLElement;
-    fireEvent.keyDown(fileRow, { key: ' ' });
+    const fileTrigger = screen.getByTitle('readme.txt');
+    expect(fileTrigger.tagName).toBe('BUTTON');
+    expect(fileTrigger).toHaveAttribute('type', 'button');
+    fireEvent.click(fileTrigger);
     expect(onPreview).toHaveBeenCalledWith('/home/user/readme.txt');
 
-    // Action button keydown inside row should not trigger row preview
+    // Action button click does not trigger file preview
     const renameButtons = screen.getAllByTitle('Rename');
-    fireEvent.keyDown(renameButtons[1], { key: 'Enter' });
+    fireEvent.click(renameButtons[1]);
     expect(onPreview).toHaveBeenCalledTimes(1);
   });
 
-  it('supports keyboard activation and selection button in grid view', () => {
+  it('keeps grid card container noninteractive with sibling open and selection buttons', () => {
     const onNavigate = vi.fn();
+    const onPreview = vi.fn();
     const onToggleSelect = vi.fn();
 
     render(
@@ -104,7 +109,7 @@ describe('FileListTable keyboard and semantic accessibility', () => {
         onToggleSelectAll={vi.fn()}
         onToggleSelect={onToggleSelect}
         onNavigate={onNavigate}
-        onPreview={vi.fn()}
+        onPreview={onPreview}
         onRename={vi.fn()}
         onDelete={vi.fn()}
         sortBy="name"
@@ -114,16 +119,26 @@ describe('FileListTable keyboard and semantic accessibility', () => {
       />
     );
 
-    const card = screen.getByTitle('docs (4 KB)');
-    expect(card).toHaveAttribute('role', 'button');
-    expect(card).toHaveAttribute('tabindex', '0');
+    const openBtn = screen.getByTitle('docs (4 KB)');
+    expect(openBtn.tagName).toBe('BUTTON');
+    expect(openBtn).toHaveAttribute('type', 'button');
 
-    fireEvent.keyDown(card, { key: 'Enter' });
-    expect(onNavigate).toHaveBeenCalledWith('/home/user/docs');
+    const card = openBtn.closest('.file-grid-card') as HTMLElement;
+    expect(card).not.toHaveAttribute('role', 'button');
+    expect(card).not.toHaveAttribute('tabindex');
 
     const selectBtn = screen.getByRole('button', { name: 'Select docs' });
+    expect(openBtn.contains(selectBtn)).toBe(false);
+    expect(selectBtn.contains(openBtn)).toBe(false);
+
+    fireEvent.click(openBtn);
+    expect(onNavigate).toHaveBeenCalledWith('/home/user/docs');
+
     fireEvent.click(selectBtn);
     expect(onToggleSelect).toHaveBeenCalledTimes(1);
     expect(onNavigate).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTitle('readme.txt (120 B)'));
+    expect(onPreview).toHaveBeenCalledWith('/home/user/readme.txt');
   });
 });
