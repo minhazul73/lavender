@@ -207,4 +207,41 @@ describe('ProcessesPage', () => {
     const optionValues = Array.from(userSelect.options).map((opt) => opt.value);
     expect(optionValues).toEqual(['all', 'alice', 'Bob', 'charlie']);
   });
+
+  it('handles clipboard rejection cleanly when copying PID from process drawer', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockProcessesData);
+    const originalClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
+    });
+
+    try {
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ProcessesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      const procRow = await screen.findByText('dockerd');
+      act(() => {
+        fireEvent.click(procRow);
+      });
+
+      const copyPidBtn = await screen.findByRole('button', { name: /Copy PID/i });
+      await act(async () => {
+        fireEvent.click(copyPidBtn);
+        await Promise.resolve();
+      });
+
+      expect(await screen.findByText('Failed to copy to clipboard')).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
 });

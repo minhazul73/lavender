@@ -19,9 +19,16 @@ export const ServiceLogsModal: React.FC<ServiceLogsModalProps> = ({
   const [copiedLogs, setCopiedLogs] = useState(false);
 
   const handleCopy = () => {
-    navigator.clipboard?.writeText(logs.join('\n'));
-    setCopiedLogs(true);
-    setTimeout(() => setCopiedLogs(false), 1500);
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(logs.join('\n'))
+      .then(() => {
+        setCopiedLogs(true);
+        setTimeout(() => setCopiedLogs(false), 1500);
+      })
+      .catch(() => {
+        // Ignore clipboard permission errors
+      });
   };
 
   return (

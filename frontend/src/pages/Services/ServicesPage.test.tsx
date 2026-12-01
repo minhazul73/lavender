@@ -192,4 +192,78 @@ describe('ServicesPage', () => {
       );
     });
   });
+
+  it('handles clipboard rejection cleanly in service detail and logs modals', async () => {
+    const originalClipboard = navigator.clipboard;
+    const writeText = vi.fn().mockRejectedValue(new Error('Clipboard denied'));
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.includes('/api/system/logs')) {
+        return Promise.resolve({ logs: 'line1\nline2' });
+      }
+      if (url.includes('/api/system/services/')) {
+        return Promise.resolve({
+          name: 'sshd.service',
+          user: false,
+          output: 'active output',
+          active: true,
+          active_state: 'active',
+          sub_state: 'running',
+          description: 'OpenSSH server daemon',
+          unit_file_state: 'enabled',
+          since: 'Mon',
+          tasks: '1',
+          main_pid: 100,
+          process_name: 'sshd',
+          memory: '4M',
+          cpu: '1ms',
+          docs: '',
+        });
+      }
+      return Promise.resolve({ services: mockServices, count: 3 });
+    });
+
+    try {
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ServicesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      const sshdRow = await screen.findByText('sshd.service');
+      act(() => {
+        fireEvent.click(sshdRow);
+      });
+
+      const copyNameBtn = await screen.findByTitle('Copy service name');
+      await act(async () => {
+        fireEvent.click(copyNameBtn);
+        await Promise.resolve();
+      });
+      expect(writeText).toHaveBeenCalledWith('sshd.service');
+
+      const logsBtn = screen.getAllByRole('button', { name: 'Logs' })[0];
+      act(() => {
+        fireEvent.click(logsBtn);
+      });
+
+      const copyLogsBtn = await screen.findByTitle('Copy logs');
+      await act(async () => {
+        fireEvent.click(copyLogsBtn);
+        await Promise.resolve();
+      });
+      expect(writeText).toHaveBeenCalledWith('line1\nline2');
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
 });

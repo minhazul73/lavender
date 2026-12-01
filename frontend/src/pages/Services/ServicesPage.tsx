@@ -72,7 +72,7 @@ export const ServicesPage: React.FC = () => {
   const handleOpenDetail = (name: string, scope?: string) => {
     const isUser = scope === 'user';
     setViewingService({ name, isUser });
-    fetchServiceDetail(name, isUser);
+    void fetchServiceDetail(name, isUser);
   };
 
   const handleOpenLogs = async (unit: string) => {
@@ -159,9 +159,9 @@ export const ServicesPage: React.FC = () => {
       if (res.success) {
         addToast(`Service ${pendingAction.unit} ${pendingAction.action}ed successfully`, 'success');
         setPendingAction(null);
-        refresh();
+        void refresh();
         if (viewingService && viewingService.name === pendingAction.unit) {
-          fetchServiceDetail(viewingService.name, viewingService.isUser);
+          await fetchServiceDetail(viewingService.name, viewingService.isUser);
         }
       } else {
         addToast(res.output || `Failed to ${pendingAction.action} service`, 'error');
@@ -258,7 +258,9 @@ export const ServicesPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary services-refresh-btn"
-              onClick={() => refresh()}
+              onClick={() => {
+                void refresh();
+              }}
               disabled={loading || refreshing}
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
@@ -382,7 +384,7 @@ export const ServicesPage: React.FC = () => {
                               className="btn btn-xs btn-info svc-logs-btn"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleOpenLogs(name);
+                                void handleOpenLogs(name);
                               }}
                             >
                               Logs
@@ -468,7 +470,9 @@ export const ServicesPage: React.FC = () => {
               isUser: viewingService.isUser,
             })
           }
-          onViewLogs={(unit) => handleOpenLogs(unit)}
+          onViewLogs={(unit) => {
+            void handleOpenLogs(unit);
+          }}
         />
       )}
 
@@ -479,7 +483,9 @@ export const ServicesPage: React.FC = () => {
           logs={logs}
           loading={logsLoading}
           onClose={() => setSelectedLogsUnit(null)}
-          onRefresh={() => handleOpenLogs(selectedLogsUnit)}
+          onRefresh={() => {
+            void handleOpenLogs(selectedLogsUnit);
+          }}
         />
       )}
 

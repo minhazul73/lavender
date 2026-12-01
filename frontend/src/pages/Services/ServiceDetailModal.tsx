@@ -43,14 +43,21 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
   const [copiedTerm, setCopiedTerm] = useState(false);
 
   const copyToClipboard = (text: string, type: 'name' | 'term') => {
-    navigator.clipboard?.writeText(text);
-    if (type === 'name') {
-      setCopiedName(true);
-      setTimeout(() => setCopiedName(false), 1500);
-    } else if (type === 'term') {
-      setCopiedTerm(true);
-      setTimeout(() => setCopiedTerm(false), 1500);
-    }
+    if (!navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        if (type === 'name') {
+          setCopiedName(true);
+          setTimeout(() => setCopiedName(false), 1500);
+        } else if (type === 'term') {
+          setCopiedTerm(true);
+          setTimeout(() => setCopiedTerm(false), 1500);
+        }
+      })
+      .catch(() => {
+        // Ignore clipboard permission errors
+      });
   };
 
   return (
