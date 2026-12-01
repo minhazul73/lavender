@@ -131,7 +131,16 @@ export const FileBreadcrumbs: React.FC<FileBreadcrumbsProps> = ({
         ) : (
           <div
             className="file-breadcrumbs-trail"
+            role="button"
+            tabIndex={0}
+            aria-label="Edit current path"
             onClick={() => setIsEditingPath(true)}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                setIsEditingPath(true);
+              }
+            }}
             title="Click to manually edit path"
           >
             {breadcrumbParts.map((b, idx) => {

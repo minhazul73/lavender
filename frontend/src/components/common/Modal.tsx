@@ -39,14 +39,24 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div
       className="modal-overlay"
-      onClick={handleBackdropClick}
-      role="dialog"
-      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleBackdropClick();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !disableClose) {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      role="presentation"
     >
       <div
         className="modal-content"
         style={{ maxWidth }}
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
       >
         {title && (
           <div className="modal-header">

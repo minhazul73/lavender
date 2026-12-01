@@ -38,6 +38,24 @@ const getFileCategoryIcon = (category: string, isDir: boolean) => {
   }
 };
 
+const SORT_BUTTON_STYLE: React.CSSProperties = {
+  background: 'transparent',
+  border: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  padding: 0,
+  cursor: 'pointer',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '4px',
+};
+
+const isRowActionTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && Boolean(target.closest('.file-col-select, .file-col-actions'));
+
+const isCardButtonTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && Boolean(target.closest('button'));
+
 export const FileListTable: React.FC<FileListTableProps> = ({
   loading,
   error,
@@ -56,6 +74,29 @@ export const FileListTable: React.FC<FileListTableProps> = ({
   onSort,
   onRetry,
 }) => {
+  const getAriaSort = (col: 'name' | 'size' | 'modified'): 'ascending' | 'descending' | 'none' => {
+    if (sortBy !== col) return 'none';
+    return sortOrder === 'asc' ? 'ascending' : 'descending';
+  };
+
+  const getSortIndicator = (col: 'name' | 'size' | 'modified'): string => {
+    if (sortBy !== col) return '';
+    return sortOrder === 'asc' ? '▲' : '▼';
+  };
+
+  const renderSortableTh = (
+    col: 'name' | 'size' | 'modified',
+    label: string,
+    className: string,
+    width?: string
+  ) => (
+    <th className={className} style={width ? { width } : undefined} aria-sort={getAriaSort(col)}>
+      <button type="button" onClick={() => onSort(col)} style={SORT_BUTTON_STYLE}>
+        {label} {getSortIndicator(col)}
+      </button>
+    </th>
+  );
+
   return (
     <div className="file-content-scroll">
       {loading ? (
@@ -89,34 +130,50 @@ export const FileListTable: React.FC<FileListTableProps> = ({
                   )}
                 </button>
               </th>
-              <th className="file-col-name" style={{ cursor: 'pointer' }} onClick={() => onSort('name')}>
-                Name {sortBy === 'name' ? (sortOrder === 'asc' ? '▲' : '▼') : ''}
-              </th>
-              <th className="file-col-size" style={{ cursor: 'pointer', width: '100px' }} onClick={() => onSort('size')}>
-                Size {sortBy === 'size' ? (sortOrder === 'asc' ? '▲' : '▼') : ''}
-              </th>
+              {renderSortableTh('name', 'Name', 'file-col-name')}
+              {renderSortableTh('size', 'Size', 'file-col-size', '100px')}
               <th className="file-col-perms" style={{ width: '120px' }}>Permissions</th>
               <th className="file-col-owner" style={{ width: '120px' }}>Owner</th>
-              <th className="file-col-modified" style={{ cursor: 'pointer', width: '150px' }} onClick={() => onSort('modified')}>
-                Modified {sortBy === 'modified' ? (sortOrder === 'asc' ? '▲' : '▼') : ''}
-              </th>
+              {renderSortableTh('modified', 'Modified', 'file-col-modified', '150px')}
               <th className="file-col-actions" style={{ width: '110px', textAlign: 'right' }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {items.map((item) => {
               const isSelected = selectedPaths.has(item.path);
+              const handleActivateRow = () => {
+                if (item.is_dir) onNavigate(item.path);
+                else onPreview(item.path);
+              };
               return (
                 <tr
                   key={item.path}
                   className={`file-table-row ${isSelected ? 'selected' : ''}`}
-                  onClick={() => {
-                    if (item.is_dir) onNavigate(item.path);
-                    else onPreview(item.path);
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    if (isRowActionTarget(e.target)) return;
+                    handleActivateRow();
+                  }}
+                  onKeyDown={(e) => {
+                    if (isRowActionTarget(e.target)) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleActivateRow();
+                    }
                   }}
                 >
-                  <td className="file-col-select" style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <button className="btn btn-xs btn-ghost" onClick={(e) => onToggleSelect(item.path, e)} style={{ padding: '2px' }}>
+                  <td className="file-col-select" style={{ textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn btn-xs btn-ghost"
+                      aria-label={`Select ${item.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleSelect(item.path, e);
+                      }}
+                      style={{ padding: '2px' }}
+                    >
                       {isSelected ? <CheckSquare size={15} color="var(--purple)" /> : <Square size={15} color="var(--text-muted)" />}
                     </button>
                   </td>
@@ -146,13 +203,17 @@ export const FileListTable: React.FC<FileListTableProps> = ({
                   <td className="file-col-perms font-mono" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{item.permissions}</td>
                   <td className="file-col-owner" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{item.owner}:{item.group}</td>
                   <td className="file-col-modified" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{item.modified_human}</td>
-                  <td className="file-col-actions" style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                  <td className="file-col-actions" style={{ textAlign: 'right' }}>
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                       {item.is_dir ? (
                         <button
+                          type="button"
                           className="btn btn-xs btn-ghost file-row-action-btn"
                           title="Enter folder"
-                          onClick={() => onNavigate(item.path)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onNavigate(item.path);
+                          }}
                           style={{ padding: '4px', color: 'var(--purple)' }}
                         >
                           <Folder size={13} />
@@ -163,23 +224,32 @@ export const FileListTable: React.FC<FileListTableProps> = ({
                           download
                           className="btn btn-xs btn-ghost file-row-action-btn"
                           title="Download"
+                          onClick={(e) => e.stopPropagation()}
                           style={{ padding: '4px' }}
                         >
                           <Download size={13} />
                         </a>
                       )}
                       <button
+                        type="button"
                         className="btn btn-xs btn-ghost file-row-action-btn"
                         title="Rename"
-                        onClick={() => onRename(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRename(item);
+                        }}
                         style={{ padding: '4px' }}
                       >
                         <Edit3 size={13} />
                       </button>
                       <button
+                        type="button"
                         className="btn btn-xs btn-ghost file-row-action-btn"
                         title="Delete"
-                        onClick={() => onDelete([item.path])}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDelete([item.path]);
+                        }}
                         style={{ padding: '4px', color: '#f87171' }}
                       >
                         <Trash2 size={13} />
@@ -195,19 +265,41 @@ export const FileListTable: React.FC<FileListTableProps> = ({
         <div className="file-grid-container">
           {items.map((item) => {
             const isSelected = selectedPaths.has(item.path);
+            const handleActivateCard = () => {
+              if (item.is_dir) onNavigate(item.path);
+              else onPreview(item.path);
+            };
             return (
               <div
                 key={item.path}
                 className={`file-grid-card ${isSelected ? 'selected' : ''}`}
-                onClick={() => {
-                  if (item.is_dir) onNavigate(item.path);
-                  else onPreview(item.path);
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  if (isCardButtonTarget(e.target)) return;
+                  handleActivateCard();
+                }}
+                onKeyDown={(e) => {
+                  if (isCardButtonTarget(e.target)) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleActivateCard();
+                  }
                 }}
                 title={`${item.name} (${item.size_human})`}
               >
-                <div style={{ position: 'absolute', top: '6px', left: '6px' }} onClick={(e) => onToggleSelect(item.path, e)}>
+                <button
+                  type="button"
+                  className="btn btn-xs btn-ghost"
+                  aria-label={`Select ${item.name}`}
+                  style={{ position: 'absolute', top: '6px', left: '6px', padding: '2px' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleSelect(item.path, e);
+                  }}
+                >
                   {isSelected ? <CheckSquare size={15} color="var(--purple)" /> : <Square size={15} color="var(--text-dim)" />}
-                </div>
+                </button>
                 <div className={`file-grid-icon-box cat-${item.category}`}>
                   {item.is_dir ? <Folder size={32} color="#c4b5fd" /> : getFileCategoryIcon(item.category, false)}
                 </div>
