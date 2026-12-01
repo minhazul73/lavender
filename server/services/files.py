@@ -575,8 +575,6 @@ def delete_entries(paths: list[str], is_admin: bool = False) -> dict[str, Any]:
 
     return {"success": True, "deleted": results}
 
-    return {"success": True, "deleted": results}
-
 
 def _is_valid_bookmark_dir(path: str) -> bool:
     """Verify that a candidate bookmark path exists and is a valid directory."""
