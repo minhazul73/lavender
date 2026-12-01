@@ -31,10 +31,20 @@ export const ProcessesPage: React.FC = () => {
   const [killLoading, setKillLoading] = useState(false);
 
   const handleCopy = (text: string, key: string) => {
-    navigator.clipboard?.writeText(text);
-    setCopiedType(key);
-    addToast(key.startsWith('cmd') ? 'Command copied to clipboard' : 'PID copied to clipboard', 'success');
-    setTimeout(() => setCopiedType(null), 1500);
+    if (!navigator.clipboard?.writeText) {
+      addToast('Clipboard API unavailable', 'error');
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopiedType(key);
+        addToast(key.startsWith('cmd') ? 'Command copied to clipboard' : 'PID copied to clipboard', 'success');
+        setTimeout(() => setCopiedType(null), 1500);
+      })
+      .catch(() => {
+        addToast('Failed to copy to clipboard', 'error');
+      });
   };
 
   const loadProcesses = useCallback(async (isRefresh = false) => {
@@ -57,14 +67,14 @@ export const ProcessesPage: React.FC = () => {
   }, [sortBy, addToast]);
 
   useEffect(() => {
-    loadProcesses();
+    loadProcesses().catch(() => {});
   }, [loadProcesses]);
 
   useEffect(() => {
     if (!autoRefresh) return;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        loadProcesses(true);
+        loadProcesses(true).catch(() => {});
       }
     }, 5000);
     return () => clearInterval(timer);
@@ -81,7 +91,10 @@ export const ProcessesPage: React.FC = () => {
     return counts;
   }, [data?.processes]);
 
-  const uniqueUsers = useMemo(() => Object.keys(userCounts).sort(), [userCounts]);
+  const uniqueUsers = useMemo(
+    () => Object.keys(userCounts).sort((a, b) => a.localeCompare(b)),
+    [userCounts]
+  );
 
   const userOptions = useMemo<SelectOption[]>(() => {
     const list: SelectOption[] = [{ value: 'all', label: `All Users (${data?.processes?.length || 0})` }];
@@ -357,7 +370,9 @@ export const ProcessesPage: React.FC = () => {
             </label>
             <button
               className="btn btn-secondary processes-refresh-btn"
-              onClick={() => loadProcesses(true)}
+              onClick={() => {
+                loadProcesses(true).catch(() => {});
+              }}
               disabled={loading || refreshing}
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />

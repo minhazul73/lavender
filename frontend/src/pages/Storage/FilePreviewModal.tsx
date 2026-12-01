@@ -129,7 +129,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
       e.preventDefault();
-      handleSave();
+      handleSave().catch(() => {});
     } else if (e.key === 'Tab') {
       e.preventDefault();
       const textarea = e.currentTarget;
@@ -225,7 +225,7 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
                     className={`btn btn-xs ${isEditing ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => {
                       if (isEditing) {
-                        handleSave();
+                        handleSave().catch(() => {});
                       } else {
                         setIsEditing(true);
                       }

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -10,6 +10,21 @@ interface ModalProps {
   disableClose?: boolean;
 }
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true'
+  );
+}
+
 export const Modal: React.FC<ModalProps> = ({
   isOpen,
   onClose,
@@ -18,10 +33,63 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = '480px',
   disableClose = false,
 }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+
   useEffect(() => {
+    if (!isOpen) return;
+
+    const dialog = dialogRef.current;
+    const activeEl = document.activeElement;
+    if (activeEl instanceof HTMLElement && (!dialog || !dialog.contains(activeEl))) {
+      previousFocusRef.current = activeEl;
+    }
+
+    if (dialog && !dialog.contains(document.activeElement)) {
+      const focusable = getFocusableElements(dialog);
+      (focusable[0] ?? dialog).focus();
+    }
+
+    return () => {
+      const opener = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (opener && opener.isConnected) {
+        opener.focus();
+      }
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && !disableClose) {
+      if (e.key === 'Escape' && !disableClose) {
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusable = getFocusableElements(dialog);
+        if (focusable.length === 0) {
+          e.preventDefault();
+          dialog.focus();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || active === dialog || !dialog.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialog.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -39,18 +107,31 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div
       className="modal-overlay"
-      onClick={handleBackdropClick}
-      role="dialog"
-      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleBackdropClick();
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !disableClose) {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      role="presentation"
     >
-      <div
+      <dialog
+        open
+        ref={dialogRef}
         className="modal-content"
         style={{ maxWidth }}
-        onClick={(e) => e.stopPropagation()}
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
       >
         {title && (
           <div className="modal-header">
-            <h3 style={{ margin: 0, fontSize: '1.15rem' }}>{title}</h3>
+            <h3 id={titleId} style={{ margin: 0, fontSize: '1.15rem' }}>{title}</h3>
             <button
               onClick={onClose}
               className="btn btn-ghost btn-icon"
@@ -62,7 +143,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
         <div className="modal-body">{children}</div>
-      </div>
+      </dialog>
     </div>
   );
 };

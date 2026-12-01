@@ -97,3 +97,6 @@ export interface BookmarksResponse {
   disks: StorageDiskItem[];
 }
 
+export type FileSortColumn = 'name' | 'size' | 'modified';
+export type FileSortOrder = 'asc' | 'desc';
+

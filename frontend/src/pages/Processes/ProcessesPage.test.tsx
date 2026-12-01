@@ -182,4 +182,139 @@ describe('ProcessesPage', () => {
     // Ensure raw KB value is NEVER formatted as percentage
     expect(screen.queryByText(/120000\.0%/)).toBeNull();
   });
+
+  it('sorts user filter options case-insensitively with localeCompare', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...mockProcessesData,
+      processes: [
+        { pid: 1, user: 'Bob', cpu: 1.0, mem: 1024, mem_pct: 1.0, command: 'cmd1', name: 'cmd1', stat: 'S', time: '0:01' },
+        { pid: 2, user: 'alice', cpu: 1.0, mem: 1024, mem_pct: 1.0, command: 'cmd2', name: 'cmd2', stat: 'S', time: '0:01' },
+        { pid: 3, user: 'charlie', cpu: 1.0, mem: 1024, mem_pct: 1.0, command: 'cmd3', name: 'cmd3', stat: 'S', time: '0:01' },
+      ],
+    });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <ProcessesPage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    await screen.findByText('cmd1');
+
+    const userSelect = screen.getByLabelText(/user:/i) as HTMLSelectElement;
+    const optionValues = Array.from(userSelect.options).map((opt) => opt.value);
+    expect(optionValues).toEqual(['all', 'alice', 'Bob', 'charlie']);
+  });
+
+  it('handles clipboard rejection cleanly when copying PID from process drawer', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockProcessesData);
+    const originalClipboard = navigator.clipboard;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
+    });
+
+    try {
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ProcessesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      const procRow = await screen.findByText('dockerd');
+      act(() => {
+        fireEvent.click(procRow);
+      });
+
+      const copyPidBtn = await screen.findByRole('button', { name: /Copy PID/i });
+      await act(async () => {
+        fireEvent.click(copyPidBtn);
+        await Promise.resolve();
+      });
+
+      expect(await screen.findByText('Failed to copy to clipboard')).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
+
+  it('handles clipboard success, unavailable clipboard, manual refresh, and auto-refresh', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockProcessesData);
+    const originalClipboard = navigator.clipboard;
+
+    try {
+      // Case 1: Clipboard API unavailable
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      });
+
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ProcessesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      const procRow = await screen.findByText('dockerd');
+      act(() => {
+        fireEvent.click(procRow);
+      });
+
+      const copyCmdBtn = await screen.findByRole('button', { name: /Copy Command/i });
+      act(() => {
+        fireEvent.click(copyCmdBtn);
+      });
+      expect(await screen.findByText('Clipboard API unavailable')).toBeInTheDocument();
+
+      // Case 2: Clipboard writeText resolves
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      });
+
+      await act(async () => {
+        fireEvent.click(copyCmdBtn);
+        await Promise.resolve();
+      });
+      expect(await screen.findByText('Command copied to clipboard')).toBeInTheDocument();
+
+      // Case 3: Manual refresh button triggers reload
+      const initialCalls = (api.get as ReturnType<typeof vi.fn>).mock.calls.length;
+      const refreshBtn = screen.getByRole('button', { name: /Refresh/i });
+      await act(async () => {
+        fireEvent.click(refreshBtn);
+        await Promise.resolve();
+      });
+      expect((api.get as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(initialCalls);
+
+      // Case 4: Auto-refresh interval triggers reload when visible
+      vi.useFakeTimers();
+      const autoCheckbox = screen.getByRole('checkbox', { name: /Auto \(5s\)/i });
+      act(() => {
+        fireEvent.click(autoCheckbox);
+      });
+
+      const callsBeforeInterval = (api.get as ReturnType<typeof vi.fn>).mock.calls.length;
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+        await Promise.resolve();
+      });
+      expect((api.get as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(callsBeforeInterval);
+    } finally {
+      vi.useRealTimers();
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
 });

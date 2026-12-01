@@ -410,5 +410,112 @@ describe('NetworkPage', () => {
       expect(await screen.findByText(/14\.5 ms/i)).toBeInTheDocument();
       expect(screen.getAllByText('93.184.216.34').length).toBeGreaterThan(0);
     });
+
+    it('surfaces toast errors when ping preset and quick DNS requests reject', async () => {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/ping')) {
+          return Promise.reject(new Error('Ping service unreachable'));
+        }
+        if (url.includes('/dns-query')) {
+          return Promise.reject(new Error('DNS resolver timeout'));
+        }
+        return Promise.resolve(mockNetworkData);
+      });
+
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <NetworkPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      await screen.findByText('eth0');
+
+      const connTabBtn = screen.getByRole('button', { name: /Connectivity/i });
+      act(() => {
+        fireEvent.click(connTabBtn);
+      });
+
+      const gatewayBtn = await screen.findByRole('button', { name: /^Gateway$/i });
+      act(() => {
+        fireEvent.click(gatewayBtn);
+      });
+
+      expect(await screen.findByText('Ping service unreachable')).toBeInTheDocument();
+
+      const dnsTabBtn = screen.getByRole('button', { name: /DNS/i });
+      act(() => {
+        fireEvent.click(dnsTabBtn);
+      });
+
+      const presetBtn = await screen.findByRole('button', { name: 'cloudflare.com' });
+      act(() => {
+        fireEvent.click(presetBtn);
+      });
+
+      expect(await screen.findByText('DNS resolver timeout')).toBeInTheDocument();
+    });
+
+    it('announces clipboard copy success only after write resolves and shows error on failure', async () => {
+      (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockNetworkData);
+      const originalClipboard = navigator.clipboard;
+
+      let resolveWrite!: () => void;
+      const writeText = vi
+        .fn()
+        .mockImplementationOnce(
+          () =>
+            new Promise<void>((resolve) => {
+              resolveWrite = resolve;
+            })
+        )
+        .mockRejectedValueOnce(new Error('Clipboard denied'));
+
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+
+      try {
+        render(
+          <ToastProvider>
+            <MemoryRouter>
+              <NetworkPage />
+            </MemoryRouter>
+          </ToastProvider>
+        );
+
+        await screen.findByText('eth0');
+
+        const copyIpBtn = screen.getByTitle('Copy IP Address');
+        act(() => {
+          fireEvent.click(copyIpBtn);
+        });
+
+        // Must not announce success before the clipboard promise resolves
+        expect(screen.queryByText(/Copied Primary IP to clipboard/i)).not.toBeInTheDocument();
+
+        await act(async () => {
+          resolveWrite();
+          await Promise.resolve();
+        });
+
+        expect(await screen.findByText('Copied Primary IP to clipboard')).toBeInTheDocument();
+
+        const copyGwBtn = screen.getByTitle('Copy Gateway IP');
+        await act(async () => {
+          fireEvent.click(copyGwBtn);
+          await Promise.resolve();
+        });
+
+        expect(await screen.findByText('Failed to copy Gateway IP to clipboard')).toBeInTheDocument();
+      } finally {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: originalClipboard,
+        });
+      }
+    });
   });
 });

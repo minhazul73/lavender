@@ -793,7 +793,6 @@
 }
 
 .file-table-row {
-  cursor: pointer;
   transition: background 0.12s ease;
 }
 
@@ -803,6 +802,32 @@
 
 .file-table-row.selected {
   background: rgba(124, 58, 237, 0.14) !important;
+}
+
+.file-sort-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.file-name-trigger {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .file-name-cell {
@@ -929,10 +954,31 @@
   border-radius: var(--radius-md);
   background: rgba(12, 26, 46, 0.4);
   border: 1px solid var(--border-subtle);
-  cursor: pointer;
   transition: all 0.18s ease;
   position: relative;
   overflow: hidden;
+}
+
+.file-grid-select-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px;
+  z-index: 1;
+}
+
+.file-grid-open-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .file-grid-card:hover {

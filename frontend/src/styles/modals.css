@@ -21,6 +21,8 @@
   width: 100%;
   max-width: 480px;
   padding: 24px;
+  margin: 0;
+  color: inherit;
   position: relative;
   animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }

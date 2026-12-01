@@ -425,5 +425,63 @@ describe('UsersPage', () => {
       expect(screen.getByPlaceholderText(/Repeat new password/i)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Update Password/i })).toBeInTheDocument();
     });
+
+    it('reports SSH key clipboard copy outcome only after write settles', async () => {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/ssh-keys')) {
+          return Promise.resolve({
+            keys: ['ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITest user@laptop'],
+          });
+        }
+        return Promise.resolve(mockUsersData);
+      });
+
+      const originalClipboard = navigator.clipboard;
+      const writeText = vi
+        .fn()
+        .mockRejectedValueOnce(new Error('Denied'))
+        .mockResolvedValueOnce(undefined);
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+
+      try {
+        render(
+          <ToastProvider>
+            <MemoryRouter>
+              <UsersPage />
+            </MemoryRouter>
+          </ToastProvider>
+        );
+
+        await screen.findAllByText('rahat');
+
+        const securityTab = screen.getByRole('button', { name: /Security & SSH Keys/i });
+        act(() => {
+          fireEvent.click(securityTab);
+        });
+
+        const copyBtn = await screen.findByRole('button', { name: /Copy/i });
+        await act(async () => {
+          fireEvent.click(copyBtn);
+          await Promise.resolve();
+        });
+
+        expect(await screen.findByText('Failed to copy public key to clipboard')).toBeInTheDocument();
+
+        await act(async () => {
+          fireEvent.click(copyBtn);
+          await Promise.resolve();
+        });
+
+        expect(await screen.findByText('Public key copied to clipboard')).toBeInTheDocument();
+      } finally {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: originalClipboard,
+        });
+      }
+    });
   });
 });
