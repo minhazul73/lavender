@@ -2,7 +2,7 @@ import React from 'react';
 import {
   FolderTree, ChevronLeft, ChevronRight, CornerLeftUp, RefreshCw,
   Copy, HardDrive, Disc, Home, Monitor, FileText, Download,
-  Image, Video, Music, Settings, Terminal, Zap, Folder
+  Image, Video, Music, Settings, Terminal, Zap, Folder, Edit3
 } from 'lucide-react';
 import type { BookmarkItem, StorageDiskItem } from '../../api/types/storage';
 
@@ -129,40 +129,35 @@ export const FileBreadcrumbs: React.FC<FileBreadcrumbsProps> = ({
             </button>
           </form>
         ) : (
-          <div
-            className="file-breadcrumbs-trail"
-            role="button"
-            tabIndex={0}
-            aria-label="Edit current path"
-            onClick={() => setIsEditingPath(true)}
-            onKeyDown={(e) => {
-              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                e.preventDefault();
-                setIsEditingPath(true);
-              }
-            }}
-            title="Click to manually edit path"
-          >
-            {breadcrumbParts.map((b, idx) => {
-              const isLast = idx === breadcrumbParts.length - 1;
-              return (
-                <React.Fragment key={b.fullPath}>
-                  <button
-                    type="button"
-                    className={`file-breadcrumb-segment ${isLast ? 'current' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigate(b.fullPath);
-                    }}
-                  >
-                    {idx === 0 && <HardDrive size={13} style={{ marginRight: '2px' }} />}
-                    <span>{b.name}</span>
-                  </button>
-                  {!isLast && <span style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>/</span>}
-                </React.Fragment>
-              );
-            })}
-          </div>
+          <>
+            <nav className="file-breadcrumbs-trail" aria-label="Breadcrumb">
+              {breadcrumbParts.map((b, idx) => {
+                const isLast = idx === breadcrumbParts.length - 1;
+                return (
+                  <React.Fragment key={b.fullPath}>
+                    <button
+                      type="button"
+                      className={`file-breadcrumb-segment ${isLast ? 'current' : ''}`}
+                      onClick={() => onNavigate(b.fullPath)}
+                    >
+                      {idx === 0 && <HardDrive size={13} style={{ marginRight: '2px' }} />}
+                      <span>{b.name}</span>
+                    </button>
+                    {!isLast && <span style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>/</span>}
+                  </React.Fragment>
+                );
+              })}
+            </nav>
+            <button
+              type="button"
+              className="file-nav-btn"
+              onClick={() => setIsEditingPath(true)}
+              title="Edit current path"
+              aria-label="Edit current path"
+            >
+              <Edit3 size={14} />
+            </button>
+          </>
         )}
 
         <button className="file-nav-btn file-copy-path-btn-desktop" onClick={onCopyPath} title="Copy current path">

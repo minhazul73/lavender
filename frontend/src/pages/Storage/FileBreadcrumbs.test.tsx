@@ -30,7 +30,7 @@ describe('FileBreadcrumbs accessibility', () => {
     disks: [],
   };
 
-  it('activates path editing via Enter or Space on the breadcrumbs trail', () => {
+  it('keeps breadcrumb container noninteractive and provides separate edit path button', () => {
     const setIsEditingPath = vi.fn();
     const onNavigate = vi.fn();
 
@@ -42,18 +42,19 @@ describe('FileBreadcrumbs accessibility', () => {
       />
     );
 
-    const trail = screen.getByRole('button', { name: 'Edit current path' });
-    expect(trail).toHaveAttribute('tabindex', '0');
+    const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(trail).not.toHaveAttribute('role', 'button');
+    expect(trail).not.toHaveAttribute('tabindex');
 
-    fireEvent.keyDown(trail, { key: 'Enter' });
+    const editBtn = screen.getByRole('button', { name: 'Edit current path' });
+    expect(trail.contains(editBtn)).toBe(false);
+
+    fireEvent.click(editBtn);
     expect(setIsEditingPath).toHaveBeenCalledWith(true);
 
-    // Pressing Enter on a child segment button must not trigger edit mode
     const homeSegment = screen.getByRole('button', { name: 'home' });
-    fireEvent.keyDown(homeSegment, { key: 'Enter' });
-    expect(setIsEditingPath).toHaveBeenCalledTimes(1);
-
     fireEvent.click(homeSegment);
     expect(onNavigate).toHaveBeenCalledWith('/home');
+    expect(setIsEditingPath).toHaveBeenCalledTimes(1);
   });
 });
