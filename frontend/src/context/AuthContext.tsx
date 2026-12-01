@@ -89,12 +89,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(null);
       if (redirectTo) {
         window.location.href = redirectTo;
-        return;
-      }
-      const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
-      const isPublicHome = !requireAuthForHomepage && (currentPath === '/' || currentPath === '');
-      if (!isPublicHome) {
-        window.location.href = '/login';
+      } else {
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+        const isPublicHome = !requireAuthForHomepage && (currentPath === '/' || currentPath === '');
+        if (!isPublicHome) {
+          window.location.href = '/login';
+        }
       }
     }
   };

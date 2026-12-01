@@ -194,4 +194,68 @@ describe('AuthContext', () => {
     expect(await screen.findByText('Anonymous')).toBeInTheDocument();
     expect(window.location.pathname).toBe('/');
   });
+
+  it('propagates logout API error while still clearing session and redirecting', async () => {
+    const originalLocation = window.location;
+    const mockLocation = { ...originalLocation, pathname: '/services', href: 'http://localhost/services' };
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      writable: true,
+      value: mockLocation,
+    });
+
+    try {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/auth/config')) {
+          return Promise.resolve({ require_auth_for_homepage: false });
+        }
+        return Promise.resolve({
+          username: 'alice',
+          uid: 1000,
+          gid: 1000,
+          home: '/home/alice',
+          shell: '/bin/bash',
+          groups: ['wheel'],
+          is_admin: false,
+        });
+      });
+      (api.post as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Network failure'));
+
+      let logoutFn!: (redirectTo?: string) => Promise<void>;
+      const CaptureLogout = () => {
+        const { session, loading, logout } = useAuth();
+        logoutFn = logout;
+        if (loading) return <div>Loading...</div>;
+        return <div data-testid="user">{session ? session.username : 'Anonymous'}</div>;
+      };
+
+      render(
+        <AuthProvider>
+          <CaptureLogout />
+        </AuthProvider>
+      );
+
+      expect(await screen.findByText('alice')).toBeInTheDocument();
+
+      let caughtError: unknown;
+      await act(async () => {
+        try {
+          await logoutFn('/goodbye');
+        } catch (err) {
+          caughtError = err;
+        }
+      });
+
+      expect(caughtError).toBeInstanceOf(Error);
+      expect((caughtError as Error).message).toBe('Network failure');
+      expect(await screen.findByText('Anonymous')).toBeInTheDocument();
+      expect(mockLocation.href).toBe('/goodbye');
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        writable: true,
+        value: originalLocation,
+      });
+    }
+  });
 });
