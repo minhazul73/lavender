@@ -35,7 +35,7 @@ async def _periodic_session_cleanup():
             await asyncio.sleep(300)
             await session_store.cleanup_idle()
         except asyncio.CancelledError:
-            break
+            raise
         except Exception:
             logger.exception("Unexpected error in periodic session cleanup background task")
 
@@ -79,7 +79,9 @@ async def lifespan(app: FastAPI):
     try:
         await cleanup_task
     except asyncio.CancelledError:
-        pass
+        current = asyncio.current_task()
+        if not cleanup_task.cancelled() or (current is not None and current.cancelling() > 0):
+            raise
 
 
 app = FastAPI(
