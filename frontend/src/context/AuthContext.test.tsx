@@ -307,6 +307,13 @@ describe('AuthContext', () => {
 
       expect(await screen.findByText('Anonymous')).toBeInTheDocument();
       expect(mockLocation.href).toBe('/goodbye');
+
+      // Also verify default redirect to /login when on a non-homepage route without custom redirectTo
+      mockLocation.href = 'http://localhost/services';
+      await act(async () => {
+        await logoutFn();
+      });
+      expect(mockLocation.href).toBe('/login');
     } finally {
       Object.defineProperty(window, 'location', {
         configurable: true,

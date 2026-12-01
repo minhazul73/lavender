@@ -368,4 +368,108 @@ describe('ServicesPage', () => {
       });
     }
   });
+
+  it('refreshes detail modal on service action, copies terminal output, and opens logs from detail modal', async () => {
+    const originalClipboard = navigator.clipboard;
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.includes('/api/system/logs')) {
+        return Promise.resolve({ logs: 'detail-log-line' });
+      }
+      if (url.includes('/api/system/services/')) {
+        return Promise.resolve({
+          name: 'sshd.service',
+          user: false,
+          output: 'systemd status output',
+          active: true,
+          active_state: 'active',
+          sub_state: 'running',
+          description: 'OpenSSH server daemon',
+          unit_file_state: 'enabled',
+          since: 'Mon',
+          tasks: '1',
+          main_pid: 100,
+          process_name: 'sshd',
+          memory: '4M',
+          cpu: '1ms',
+          docs: '',
+        });
+      }
+      return Promise.resolve({ services: mockServices, count: 3 });
+    });
+    (api.post as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+
+    try {
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ServicesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      // Page-level refresh
+      const refreshPageBtn = await screen.findByRole('button', { name: 'Refresh' });
+      await act(async () => {
+        fireEvent.click(refreshPageBtn);
+        await Promise.resolve();
+      });
+
+      const sshdRow = await screen.findByText('sshd.service');
+      act(() => {
+        fireEvent.click(sshdRow);
+      });
+
+      // Copy terminal output inside ServiceDetailModal
+      const copyTermBtn = await screen.findByTitle('Copy terminal output');
+      await act(async () => {
+        fireEvent.click(copyTermBtn);
+        await Promise.resolve();
+      });
+      expect(writeText).toHaveBeenCalledWith('systemd status output');
+      expect(within(copyTermBtn).getByText('Copied')).toBeInTheDocument();
+
+      // Open logs from ServiceDetailModal footer
+      const viewLogsBtn = screen.getByRole('button', { name: /View Logs/i });
+      act(() => {
+        fireEvent.click(viewLogsBtn);
+      });
+      expect(await screen.findByText(/Logs: sshd\.service/i)).toBeInTheDocument();
+
+      // Refresh inside ServiceLogsModal
+      const logsDialog = screen.getByText(/Logs: sshd\.service/i).closest('.service-logs-modal') as HTMLElement;
+      await act(async () => {
+        fireEvent.click(within(logsDialog).getByRole('button', { name: 'Refresh' }));
+        await Promise.resolve();
+      });
+      fireEvent.click(within(logsDialog).getByTitle('Close'));
+
+      // Execute Restart from ServiceDetailModal while viewingService is open
+      const detailDialog = screen.getByText('systemd status output').closest('.service-modal-wrap') as HTMLElement;
+      fireEvent.click(within(detailDialog).getByRole('button', { name: 'Restart' }));
+      const confirmDialog = await screen.findByRole('dialog');
+      await act(async () => {
+        fireEvent.click(within(confirmDialog).getByRole('button', { name: /Restart Service/i }));
+        await Promise.resolve();
+      });
+
+      await waitFor(() => {
+        expect(api.post).toHaveBeenCalledWith('/api/system/services/action', {
+          service: 'sshd.service',
+          action: 'restart',
+          user: false,
+        });
+      });
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
 });

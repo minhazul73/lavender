@@ -244,4 +244,77 @@ describe('ProcessesPage', () => {
       });
     }
   });
+
+  it('handles clipboard success, unavailable clipboard, manual refresh, and auto-refresh', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockProcessesData);
+    const originalClipboard = navigator.clipboard;
+
+    try {
+      // Case 1: Clipboard API unavailable
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      });
+
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <ProcessesPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      const procRow = await screen.findByText('dockerd');
+      act(() => {
+        fireEvent.click(procRow);
+      });
+
+      const copyCmdBtn = await screen.findByRole('button', { name: /Copy Command/i });
+      act(() => {
+        fireEvent.click(copyCmdBtn);
+      });
+      expect(await screen.findByText('Clipboard API unavailable')).toBeInTheDocument();
+
+      // Case 2: Clipboard writeText resolves
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+      });
+
+      await act(async () => {
+        fireEvent.click(copyCmdBtn);
+        await Promise.resolve();
+      });
+      expect(await screen.findByText('Command copied to clipboard')).toBeInTheDocument();
+
+      // Case 3: Manual refresh button triggers reload
+      const initialCalls = (api.get as ReturnType<typeof vi.fn>).mock.calls.length;
+      const refreshBtn = screen.getByRole('button', { name: /Refresh/i });
+      await act(async () => {
+        fireEvent.click(refreshBtn);
+        await Promise.resolve();
+      });
+      expect((api.get as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(initialCalls);
+
+      // Case 4: Auto-refresh interval triggers reload when visible
+      vi.useFakeTimers();
+      const autoCheckbox = screen.getByRole('checkbox', { name: /Auto \(5s\)/i });
+      act(() => {
+        fireEvent.click(autoCheckbox);
+      });
+
+      const callsBeforeInterval = (api.get as ReturnType<typeof vi.fn>).mock.calls.length;
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+        await Promise.resolve();
+      });
+      expect((api.get as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(callsBeforeInterval);
+    } finally {
+      vi.useRealTimers();
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
 });

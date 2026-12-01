@@ -57,21 +57,20 @@ async def test_periodic_session_cleanup_reraises_cancelled_error():
 async def test_lifespan_cancels_cleanup_task_cleanly():
     with patch("server.main.DEBUG", False):
         async with lifespan(app):
-            pass
+            await asyncio.sleep(0)
 
 
 @pytest.mark.asyncio
 async def test_lifespan_reraises_when_outer_task_is_cancelled():
-    ready = asyncio.Event()
-    blocker = asyncio.Future()
+    cancelling_cleanup = asyncio.Event()
+    cleanup_blocker = asyncio.Future()
 
     async def slow_cleanup():
-        ready.set()
         try:
-            await blocker
+            await asyncio.Future()
         except asyncio.CancelledError:
-            # Delay slightly before finishing cancellation so outer cancel arrives while awaiting
-            await asyncio.sleep(0.05)
+            cancelling_cleanup.set()
+            await cleanup_blocker
             raise
 
     with (
@@ -80,15 +79,14 @@ async def test_lifespan_reraises_when_outer_task_is_cancelled():
     ):
         async def run_lifespan():
             async with lifespan(app):
-                await ready.wait()
+                await asyncio.sleep(0)
 
         outer_task = asyncio.create_task(run_lifespan())
-        await ready.wait()
-        await asyncio.sleep(0)
+        await cancelling_cleanup.wait()
         outer_task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await outer_task
         assert outer_task.cancelled()
 
-    if not blocker.done():
-        blocker.cancel()
+    if not cleanup_blocker.done():
+        cleanup_blocker.cancel()

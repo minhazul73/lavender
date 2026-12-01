@@ -86,4 +86,18 @@ describe('Modal', () => {
     fireEvent.click(closeBtn);
     expect(document.activeElement).toBe(opener);
   });
+
+  it('keeps focus on dialog when there are no focusable elements inside', () => {
+    render(
+      <Modal isOpen={true} onClose={vi.fn()}>
+        <p>Non-interactive content</p>
+      </Modal>
+    );
+
+    const dialog = screen.getByRole('dialog');
+    expect(document.activeElement).toBe(dialog);
+
+    fireEvent.keyDown(window, { key: 'Tab' });
+    expect(document.activeElement).toBe(dialog);
+  });
 });

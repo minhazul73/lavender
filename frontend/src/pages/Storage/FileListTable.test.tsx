@@ -93,6 +93,69 @@ describe('FileListTable keyboard and semantic accessibility', () => {
     expect(onPreview).toHaveBeenCalledTimes(1);
   });
 
+  it('supports list row selection, enter-folder, delete buttons, and all category icons', () => {
+    const onToggleSelect = vi.fn();
+    const onNavigate = vi.fn();
+    const onDelete = vi.fn();
+
+    const categoryItems: FileItem[] = [
+      ...sampleItems,
+      ...(['code', 'image', 'video', 'audio', 'archive', 'document', 'binary'] as const).map(
+        (category, idx) => ({
+          name: `file-${category}`,
+          path: `/home/user/file-${category}`,
+          is_dir: false,
+          is_symlink: false,
+          size: 100 + idx,
+          size_human: '100 B',
+          modified: 1700000200,
+          modified_human: 'Nov 14',
+          permissions: '-rw-r--r--',
+          owner: 'user',
+          group: 'user',
+          category,
+          extension: '',
+          mime_type: 'application/octet-stream',
+          is_writable: true,
+        })
+      ),
+    ];
+
+    render(
+      <FileListTable
+        loading={false}
+        error={null}
+        items={categoryItems}
+        searchQuery=""
+        viewMode="list"
+        selectedPaths={new Set()}
+        onToggleSelectAll={vi.fn()}
+        onToggleSelect={onToggleSelect}
+        onNavigate={onNavigate}
+        onPreview={vi.fn()}
+        onRename={vi.fn()}
+        onDelete={onDelete}
+        sortBy="size"
+        sortOrder="desc"
+        onSort={vi.fn()}
+        onRetry={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Select docs' }));
+    expect(onToggleSelect).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByTitle('Enter folder'));
+    expect(onNavigate).toHaveBeenCalledWith('/home/user/docs');
+
+    const deleteButtons = screen.getAllByTitle('Delete');
+    fireEvent.click(deleteButtons[0]);
+    expect(onDelete).toHaveBeenCalledWith(['/home/user/docs']);
+
+    expect(screen.getByText('file-code')).toBeInTheDocument();
+    expect(screen.getByText('file-binary')).toBeInTheDocument();
+  });
+
   it('keeps grid card container noninteractive with sibling open and selection buttons', () => {
     const onNavigate = vi.fn();
     const onPreview = vi.fn();
