@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import type { FilePreviewResponse } from '../../api/types/storage';
 
@@ -23,6 +23,12 @@ export const TextFilePreview: React.FC<TextFilePreviewProps> = ({
   onChangeContent,
   onKeyDown,
 }) => {
+  useEffect(() => {
+    if (isEditing) {
+      textareaRef.current?.focus();
+    }
+  }, [isEditing, textareaRef]);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: '8px' }}>
       {data.truncated && (
@@ -82,7 +88,6 @@ export const TextFilePreview: React.FC<TextFilePreviewProps> = ({
               minHeight: '420px',
               whiteSpace: wrapLines ? 'pre-wrap' : 'pre',
             }}
-            autoFocus
             placeholder="File content..."
             spellCheck={false}
           />

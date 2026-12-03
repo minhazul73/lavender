@@ -33,7 +33,9 @@ export const MediaFilePreview: React.FC<MediaFilePreviewProps> = ({
             borderRadius: 'var(--radius-md)',
             background: '#000',
           }}
-        />
+        >
+          <track kind="captions" />
+        </video>
       </div>
     );
   }
@@ -41,7 +43,9 @@ export const MediaFilePreview: React.FC<MediaFilePreviewProps> = ({
   if (data?.category === 'audio') {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <audio controls src={rawUrl} style={{ width: '100%', maxWidth: '500px' }} />
+        <audio controls src={rawUrl} style={{ width: '100%', maxWidth: '500px' }}>
+          <track kind="captions" />
+        </audio>
       </div>
     );
   }
