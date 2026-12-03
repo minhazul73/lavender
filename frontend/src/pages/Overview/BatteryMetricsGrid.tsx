@@ -17,6 +17,7 @@ export const BatteryMetricsGrid: React.FC<BatteryMetricsGridProps> = ({ batt, vo
         <div className="batt-volt-header">
           <span className="batt-stat-label batt-volt-label">
             <svg
+              aria-hidden="true"
               width="10"
               height="10"
               viewBox="0 0 24 24"

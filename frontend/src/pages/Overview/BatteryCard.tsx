@@ -26,7 +26,7 @@ export const BatteryCard: React.FC<BatteryCardProps> = ({ battery: batt }) => {
     batt?.time_to_full ?? null,
     batt?.time_to_empty ?? null
   );
-  const displayPct = flags.battPct !== null ? flags.battPct : 75;
+  const displayPct = flags.battPct ?? 75;
   const gaugeClass = getGaugeFillClass(flags.isCharging, flags.battPct);
 
   return (

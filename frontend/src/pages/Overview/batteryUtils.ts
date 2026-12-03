@@ -30,8 +30,13 @@ export function deriveBatteryFlags(batt?: BatteryData | null): BatteryFlags {
   return { rawState, isCharging, isDischarging, isFull, battPct };
 }
 
+function normalizeVoltage(rawVolt: number | null): number | null {
+  if (rawVolt === null) return null;
+  return rawVolt > 100 ? rawVolt / 1000 : rawVolt;
+}
+
 export function computeVoltageRange(rawVolt: number | null): VoltageInfo {
-  const volt = rawVolt !== null ? (rawVolt > 100 ? rawVolt / 1000 : rawVolt) : null;
+  const volt = normalizeVoltage(rawVolt);
   let minV = 3.4;
   let maxV = 4.35;
 
