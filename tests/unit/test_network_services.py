@@ -1,7 +1,13 @@
 import json
 from unittest.mock import patch
 
-from server.services.network import get_ip_addresses
+from server.services.network import get_gateways, get_ip_addresses
+from server.services.network.interfaces import (
+    _determine_interface_category,
+    _parse_flags_and_state,
+    _parse_json_addresses,
+    _parse_mac_address,
+)
 
 
 class TestNetworkServicesTailscaleDeprioritization:
@@ -40,12 +46,97 @@ class TestNetworkServicesTailscaleDeprioritization:
             with patch("server.services.network.interfaces.run_command", return_value=(0, raw_ip_json, "")):
                 result = get_ip_addresses()
                 names = [i["name"] for i in result]
-                # wlan0 is default route (score 10)
                 assert names[0] == "wlan0"
-                # eth0 is ethernet up (score 25)
                 assert names[1] == "eth0"
-                # tailscale0 is deprioritized (score 80)
                 assert names[2] == "tailscale0"
-                # tailscale0 should be categorized as virtual
                 tailscale_iface = next(i for i in result if i["name"] == "tailscale0")
                 assert tailscale_iface["category"] == "virtual"
+                assert tailscale_iface["mac"] is None
+
+
+class TestNetworkInterfaceParsers:
+    """Unit tests for modular network interface and gateway parsers."""
+
+    def test_get_gateways_json_and_text_fallback(self):
+        json_routes = json.dumps([
+            {"gateway": "192.168.1.1", "dev": "wlan0", "protocol": "dhcp", "metric": 600, "prefsrc": "192.168.1.50"},
+            {"dev": "eth0"},  # missing gateway -> skipped
+        ])
+        with patch("server.services.network.interfaces.run_command", return_value=(0, json_routes, "")):
+            gws = get_gateways()
+        assert gws == [{
+            "gateway": "192.168.1.1",
+            "interface": "wlan0",
+            "protocol": "dhcp",
+            "metric": 600,
+            "prefsrc": "192.168.1.50",
+        }]
+
+        text_routes = "default via 10.0.0.1 dev eth0 proto dhcp metric 100\n"
+        with patch(
+            "server.services.network.interfaces.run_command",
+            side_effect=[(1, "", "unsupported"), (0, text_routes, "")],
+        ):
+            gws_fallback = get_gateways()
+        assert gws_fallback == [{
+            "gateway": "10.0.0.1",
+            "interface": "eth0",
+            "protocol": "dhcp",
+            "metric": 0,
+            "prefsrc": "",
+        }]
+
+    def test_parse_json_addresses_and_flags(self):
+        flat, ipv4, ipv6 = _parse_json_addresses([
+            {"family": "inet", "local": "192.168.1.10", "prefixlen": 24, "broadcast": "192.168.1.255"},
+            {"family": "inet6", "local": "fe80::1", "prefixlen": 64},
+            {"family": "inet"},  # missing local -> skipped
+        ])
+        assert flat == ["192.168.1.10/24", "fe80::1/64"]
+        assert ipv4 == [{"address": "192.168.1.10", "cidr": "192.168.1.10/24", "broadcast": "192.168.1.255", "scope": "global"}]
+        assert ipv6 == [{"address": "fe80::1", "cidr": "fe80::1/64", "scope": "link"}]
+
+        flags, state, is_up = _parse_flags_and_state({"flags": ["UP", "LOWER_UP"], "operstate": "UNKNOWN"})
+        assert flags == ["UP", "LOWER_UP"]
+        assert state == "UP"
+        assert is_up is True
+
+        assert _parse_mac_address("lo", "aa:bb:cc:dd:ee:ff") is None
+        assert _parse_mac_address("eth0", "00:00:00:00:00:00") is None
+        assert _parse_mac_address("eth0", "aa:bb:cc:dd:ee:ff") == "aa:bb:cc:dd:ee:ff"
+
+    def test_sysfs_fallback_and_category_detection(self, tmp_path):
+        net_dir = tmp_path / "net"
+        lo_dir = net_dir / "lo"
+        eth_dir = net_dir / "eth0"
+        (lo_dir / "statistics").mkdir(parents=True)
+        (eth_dir / "statistics").mkdir(parents=True)
+        (lo_dir / "mtu").write_text("65536\n")
+        (lo_dir / "operstate").write_text("unknown\n")
+        (eth_dir / "mtu").write_text("1500\n")
+        (eth_dir / "operstate").write_text("up\n")
+        (eth_dir / "address").write_text("11:22:33:44:55:66\n")
+        (eth_dir / "statistics" / "rx_bytes").write_text("2048\n")
+
+        ip_o_out = "1: lo    inet 127.0.0.1/8 scope host lo\n2: eth0    inet 10.0.0.2/24 brd 10.0.0.255 scope global eth0\n2: eth0    inet6 fe80::2/64 scope link\n"
+
+        with (
+            patch("server.services.network.interfaces._SYSFS_NET_DIR", str(net_dir)),
+            patch("server.services.network.interfaces.get_gateways", return_value=[{"interface": "eth0"}]),
+            patch(
+                "server.services.network.interfaces.run_command",
+                side_effect=[(1, "", "no json"), (0, ip_o_out, "")],
+            ),
+        ):
+            result = get_ip_addresses()
+
+        assert [iface["name"] for iface in result] == ["eth0", "lo"]
+        eth0 = result[0]
+        assert eth0["is_default"] is True
+        assert eth0["is_up"] is True
+        assert eth0["mac"] == "11:22:33:44:55:66"
+        assert eth0["mtu"] == 1500
+        assert eth0["addresses"] == ["10.0.0.2/24", "fe80::2/64"]
+        assert eth0["rx_bytes_fmt"] == "2.0 KB"
+        assert _determine_interface_category("br-lan") == "bridge"
+        assert _determine_interface_category("wwan0") == "cellular"
