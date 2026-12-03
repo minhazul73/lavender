@@ -100,22 +100,22 @@ class TestBatteryCollectorUpower:
 
     def test_collect_upower_parses_all_supported_fields(self):
         upower_out = (
-            "  vendor:               LG\n"
-            "  model:                BL-T41\n"
-            "  serial:               9988\n"
-            "  has history:          yes\n"
-            "  state:                discharging\n"
-            "  energy:               12.5 Wh\n"
-            "  energy-full:          15.0 Wh\n"
-            "  energy-rate:          4.2 W\n"
-            "  voltage:              3.85 V\n"
-            "  time to empty:        3.0 hours\n"
-            "  time to full:         1.5 hours\n"
-            "  percentage:           83%\n"
-            "  temperature:          32.4 degrees C\n"
-            "  capacity:             94.6%\n"
-            "  icon-name:            battery-good-symbolic\n"
-        ).encode("utf-8")
+            b"  vendor:               LG\n"
+            b"  model:                BL-T41\n"
+            b"  serial:               9988\n"
+            b"  has history:          yes\n"
+            b"  state:                discharging\n"
+            b"  energy:               12.5 Wh\n"
+            b"  energy-full:          15.0 Wh\n"
+            b"  energy-rate:          4.2 W\n"
+            b"  voltage:              3.85 V\n"
+            b"  time to empty:        3.0 hours\n"
+            b"  time to full:         1.5 hours\n"
+            b"  percentage:           83%\n"
+            b"  temperature:          32.4 degrees C\n"
+            b"  capacity:             94.6%\n"
+            b"  icon-name:            battery-good-symbolic\n"
+        )
 
         collector = BatteryCollector()
         collector._upower_available = True
