@@ -98,9 +98,11 @@ class BatteryCollector(MetricCollector):
             if val is None:
                 continue
             current = info.get(key)
-            if current in (None, "", "unknown") or key in ("time_to_empty", "time_to_full", "capacity"):
-                info[key] = val
-            elif key == "energy_rate" and (not current or current <= 0):
+            if (
+                current in (None, "", "unknown")
+                or key in ("time_to_empty", "time_to_full", "capacity")
+                or (key == "energy_rate" and (not current or current <= 0))
+            ):
                 info[key] = val
 
     def _collect_sysfs(self) -> dict:

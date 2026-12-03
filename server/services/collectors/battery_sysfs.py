@@ -9,13 +9,15 @@ from collections.abc import Callable
 
 SYSFS_POWER_SUPPLY = "/sys/class/power_supply"
 
+_NOT_CHARGING_STATE = "not charging"
+
 _CHARGE_STATE_MAP = {
     "charging": "charging",
     "discharging": "discharging",
     "full": "full",
     "fully-charged": "full",
-    "not charging": "not charging",
-    "idle": "not charging",
+    _NOT_CHARGING_STATE: _NOT_CHARGING_STATE,
+    "idle": _NOT_CHARGING_STATE,
 }
 
 ReadFileFn = Callable[[str], str | None]
