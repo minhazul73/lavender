@@ -204,4 +204,38 @@ describe('FileListTable keyboard and semantic accessibility', () => {
     fireEvent.click(screen.getByTitle('readme.txt (120 B)'));
     expect(onPreview).toHaveBeenCalledWith('/home/user/readme.txt');
   });
+
+  it('renders loading, error retry, and empty directory states cleanly', () => {
+    const onRetry = vi.fn();
+    const baseProps = {
+      items: [],
+      searchQuery: '',
+      viewMode: 'list' as const,
+      selectedPaths: new Set<string>(),
+      onToggleSelectAll: vi.fn(),
+      onToggleSelect: vi.fn(),
+      onNavigate: vi.fn(),
+      onPreview: vi.fn(),
+      onRename: vi.fn(),
+      onDelete: vi.fn(),
+      sortBy: 'name' as const,
+      sortOrder: 'asc' as const,
+      onSort: vi.fn(),
+      onRetry,
+    };
+
+    const { rerender } = render(<FileListTable {...baseProps} loading={true} error={null} />);
+    expect(screen.getByText(/Loading folder contents/i)).toBeInTheDocument();
+
+    rerender(<FileListTable {...baseProps} loading={false} error="Failed to read directory" />);
+    expect(screen.getByText('Failed to read directory')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    rerender(<FileListTable {...baseProps} loading={false} error={null} searchQuery="missing" />);
+    expect(screen.getByText('No files matching "missing"')).toBeInTheDocument();
+
+    rerender(<FileListTable {...baseProps} loading={false} error={null} searchQuery="" />);
+    expect(screen.getByText('This directory is empty.')).toBeInTheDocument();
+  });
 });

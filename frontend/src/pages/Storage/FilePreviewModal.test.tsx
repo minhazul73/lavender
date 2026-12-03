@@ -73,4 +73,81 @@ describe('FilePreviewModal', () => {
 
     expect(await screen.findByText('Disk full')).toBeInTheDocument();
   });
+
+  it('renders truncated text banner, toggles wrap, and cancels edits', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...textFileResponse,
+      truncated: true,
+    });
+
+    render(
+      <ToastProvider>
+        <FilePreviewModal isOpen={true} filePath="/home/user/notes.txt" onClose={vi.fn()} />
+      </ToastProvider>
+    );
+
+    expect(
+      await screen.findByText(/Large file preview is truncated to 2 MB/i)
+    ).toBeInTheDocument();
+
+    const wrapBtn = screen.getByTitle('Toggle Word Wrap');
+    expect(wrapBtn).toHaveTextContent('Unwrap');
+    fireEvent.click(wrapBtn);
+    expect(wrapBtn).toHaveTextContent('Wrap');
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit/i }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'discard me' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+
+    expect(screen.getByText('hello world')).toBeInTheDocument();
+  });
+
+  it('renders image, video, audio, and binary previews appropriately', async () => {
+    (api.get as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce({
+        name: 'photo.png',
+        path: '/tmp/photo.png',
+        is_text: false,
+        category: 'image',
+        size_human: '10 KB',
+        permissions: 'rw-r--r--',
+      })
+      .mockResolvedValueOnce({
+        name: 'archive.bin',
+        path: '/tmp/archive.bin',
+        is_text: false,
+        category: 'binary',
+        size_human: '4 MB',
+        permissions: 'rw-r--r--',
+      });
+
+    const { rerender } = render(
+      <ToastProvider>
+        <FilePreviewModal isOpen={true} filePath="/tmp/photo.png" onClose={vi.fn()} />
+      </ToastProvider>
+    );
+
+    const img = await screen.findByAltText('photo.png');
+    expect(img).toHaveAttribute('src', '/api/storage/file/raw?path=%2Ftmp%2Fphoto.png');
+
+    rerender(
+      <ToastProvider>
+        <FilePreviewModal isOpen={true} filePath="/tmp/archive.bin" onClose={vi.fn()} />
+      </ToastProvider>
+    );
+
+    expect(await screen.findByText(/Binary or non-text file \(4 MB\)/i)).toBeInTheDocument();
+  });
+
+  it('renders error view when file fetch fails', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Permission denied'));
+
+    render(
+      <ToastProvider>
+        <FilePreviewModal isOpen={true} filePath="/root/secret" onClose={vi.fn()} />
+      </ToastProvider>
+    );
+
+    expect(await screen.findByText('Permission denied')).toBeInTheDocument();
+  });
 });

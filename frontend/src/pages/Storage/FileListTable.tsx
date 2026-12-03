@@ -40,24 +40,36 @@ export const FileListTable: React.FC<FileListTableProps> = ({
   onSort,
   onRetry,
 }) => {
-  return (
-    <div className="file-content-scroll">
-      {loading ? (
+  const renderContent = () => {
+    if (loading) {
+      return (
         <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>
           Loading folder contents…
         </div>
-      ) : error ? (
+      );
+    }
+
+    if (error) {
+      return (
         <div style={{ padding: '40px', textAlign: 'center', color: '#f87171' }}>
           <p style={{ margin: '0 0 12px', fontWeight: 600 }}>{error}</p>
           <button type="button" className="btn btn-xs btn-secondary" onClick={onRetry}>
             Retry
           </button>
         </div>
-      ) : items.length === 0 ? (
+      );
+    }
+
+    if (items.length === 0) {
+      return (
         <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>
           {searchQuery ? `No files matching "${searchQuery}"` : 'This directory is empty.'}
         </div>
-      ) : viewMode === 'list' ? (
+      );
+    }
+
+    if (viewMode === 'list') {
+      return (
         <FileListView
           items={items}
           selectedPaths={selectedPaths}
@@ -71,15 +83,19 @@ export const FileListTable: React.FC<FileListTableProps> = ({
           sortOrder={sortOrder}
           onSort={onSort}
         />
-      ) : (
-        <FileGridView
-          items={items}
-          selectedPaths={selectedPaths}
-          onToggleSelect={onToggleSelect}
-          onNavigate={onNavigate}
-          onPreview={onPreview}
-        />
-      )}
-    </div>
-  );
+      );
+    }
+
+    return (
+      <FileGridView
+        items={items}
+        selectedPaths={selectedPaths}
+        onToggleSelect={onToggleSelect}
+        onNavigate={onNavigate}
+        onPreview={onPreview}
+      />
+    );
+  };
+
+  return <div className="file-content-scroll">{renderContent()}</div>;
 };
