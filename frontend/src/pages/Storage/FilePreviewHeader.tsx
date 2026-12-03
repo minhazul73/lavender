@@ -101,6 +101,7 @@ export const FilePreviewHeader: React.FC<FilePreviewHeaderProps> = ({
         {data?.is_text && (
           <>
             <button
+              type="button"
               className="btn btn-xs btn-secondary"
               onClick={onToggleWrap}
               title="Toggle Word Wrap"
@@ -109,6 +110,7 @@ export const FilePreviewHeader: React.FC<FilePreviewHeaderProps> = ({
             </button>
 
             <button
+              type="button"
               className="btn btn-xs btn-secondary"
               onClick={onCopy}
               title="Copy file content"
@@ -119,6 +121,7 @@ export const FilePreviewHeader: React.FC<FilePreviewHeaderProps> = ({
 
             {canEdit && (
               <button
+                type="button"
                 className={`btn btn-xs ${isEditing ? 'btn-primary' : 'btn-secondary'}`}
                 onClick={isEditing ? onSave : onStartEdit}
                 disabled={saving}
@@ -138,7 +141,7 @@ export const FilePreviewHeader: React.FC<FilePreviewHeaderProps> = ({
             )}
 
             {isEditing && (
-              <button className="btn btn-xs btn-ghost" onClick={onCancelEdit} disabled={saving}>
+              <button type="button" className="btn btn-xs btn-ghost" onClick={onCancelEdit} disabled={saving}>
                 Cancel
               </button>
             )}
@@ -157,9 +160,11 @@ export const FilePreviewHeader: React.FC<FilePreviewHeaderProps> = ({
         </a>
 
         <button
+          type="button"
           className="btn btn-xs btn-ghost"
           onClick={onClose}
           title="Close modal"
+          aria-label="Close modal"
           style={{ padding: '6px' }}
         >
           <X size={18} />

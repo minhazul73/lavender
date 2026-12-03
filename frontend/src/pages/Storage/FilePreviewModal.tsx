@@ -35,6 +35,15 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [wrapLines, setWrapLines] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const indentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (indentTimerRef.current) clearTimeout(indentTimerRef.current);
+    };
+  }, []);
 
   const canEdit = Boolean(
     data?.is_text && (data?.is_writable || session?.is_admin || isElevated || session?.can_elevate)
@@ -81,7 +90,8 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
     try {
       await navigator.clipboard.writeText(textToCopy);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
       addToast('File content copied to clipboard', 'info');
     } catch {
       addToast('Failed to copy to clipboard', 'error');
@@ -126,7 +136,8 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       const end = textarea.selectionEnd;
       const val = textarea.value;
       setEditContent(val.substring(0, start) + '  ' + val.substring(end));
-      setTimeout(() => {
+      if (indentTimerRef.current) clearTimeout(indentTimerRef.current);
+      indentTimerRef.current = setTimeout(() => {
         if (textareaRef.current) {
           textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + 2;
         }

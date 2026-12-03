@@ -113,6 +113,22 @@ describe('FilePreviewModal', () => {
         permissions: 'rw-r--r--',
       })
       .mockResolvedValueOnce({
+        name: 'clip.mp4',
+        path: '/tmp/clip.mp4',
+        is_text: false,
+        category: 'video',
+        size_human: '12 MB',
+        permissions: 'rw-r--r--',
+      })
+      .mockResolvedValueOnce({
+        name: 'track.mp3',
+        path: '/tmp/track.mp3',
+        is_text: false,
+        category: 'audio',
+        size_human: '3 MB',
+        permissions: 'rw-r--r--',
+      })
+      .mockResolvedValueOnce({
         name: 'archive.bin',
         path: '/tmp/archive.bin',
         is_text: false,
@@ -121,7 +137,7 @@ describe('FilePreviewModal', () => {
         permissions: 'rw-r--r--',
       });
 
-    const { rerender } = render(
+    const { container, rerender } = render(
       <ToastProvider>
         <FilePreviewModal isOpen={true} filePath="/tmp/photo.png" onClose={vi.fn()} />
       </ToastProvider>
@@ -129,6 +145,30 @@ describe('FilePreviewModal', () => {
 
     const img = await screen.findByAltText('photo.png');
     expect(img).toHaveAttribute('src', '/api/storage/file/raw?path=%2Ftmp%2Fphoto.png');
+
+    rerender(
+      <ToastProvider>
+        <FilePreviewModal isOpen={true} filePath="/tmp/clip.mp4" onClose={vi.fn()} />
+      </ToastProvider>
+    );
+    await waitFor(() => {
+      expect(container.querySelector('video')).toHaveAttribute(
+        'src',
+        '/api/storage/file/raw?path=%2Ftmp%2Fclip.mp4'
+      );
+    });
+
+    rerender(
+      <ToastProvider>
+        <FilePreviewModal isOpen={true} filePath="/tmp/track.mp3" onClose={vi.fn()} />
+      </ToastProvider>
+    );
+    await waitFor(() => {
+      expect(container.querySelector('audio')).toHaveAttribute(
+        'src',
+        '/api/storage/file/raw?path=%2Ftmp%2Ftrack.mp3'
+      );
+    });
 
     rerender(
       <ToastProvider>
