@@ -48,7 +48,14 @@ def _sanitize_next_url(target: str | None) -> str:
     return SAFE_REDIRECT_ROUTES.get(target_clean, "/")
 
 
-@router.post("/login")
+@router.post(
+    "/login",
+    responses={
+        400: {"description": "Username and password are required"},
+        401: {"description": "Invalid username or password"},
+        500: {"description": "Login system error"},
+    },
+)
 @limiter.limit(LOGIN_RATE_LIMIT)
 async def api_login(
     payload: LoginRequest,
@@ -150,7 +157,10 @@ async def api_me(session: UserSession = Depends(require_session)):
     return session.to_dict()
 
 
-@router.post("/elevate")
+@router.post(
+    "/elevate",
+    responses={400: {"description": "Password missing or incorrect"}},
+)
 async def api_elevate(
     payload: ElevateRequest,
     session: UserSession = Depends(require_session),

@@ -21,8 +21,16 @@ from server.services.power import (
 router = APIRouter()
 
 
-@router.post("/reboot", summary="Reboot system")
-@router.post("/power/reboot", include_in_schema=False)
+@router.post(
+    "/reboot",
+    summary="Reboot system",
+    responses={500: {"description": "Reboot failed"}},
+)
+@router.post(
+    "/power/reboot",
+    include_in_schema=False,
+    responses={500: {"description": "Reboot failed"}},
+)
 async def api_reboot(session: UserSession = Depends(require_admin)):
     """Reboot the system (requires administrative privileges)."""
     code, out, err = await run_sudo_async(["systemctl", "reboot"], password=None)
@@ -31,8 +39,16 @@ async def api_reboot(session: UserSession = Depends(require_admin)):
     return {"action": "reboot", "success": True, "output": out}
 
 
-@router.post("/poweroff", summary="Power off system")
-@router.post("/power/poweroff", include_in_schema=False)
+@router.post(
+    "/poweroff",
+    summary="Power off system",
+    responses={500: {"description": "Poweroff failed"}},
+)
+@router.post(
+    "/power/poweroff",
+    include_in_schema=False,
+    responses={500: {"description": "Poweroff failed"}},
+)
 async def api_poweroff(session: UserSession = Depends(require_admin)):
     """Power off the system (requires administrative privileges)."""
     code, out, err = await run_sudo_async(["systemctl", "poweroff"], password=None)
@@ -41,8 +57,16 @@ async def api_poweroff(session: UserSession = Depends(require_admin)):
     return {"action": "poweroff", "success": True, "output": out}
 
 
-@router.post("/suspend", summary="Suspend system")
-@router.post("/power/suspend", include_in_schema=False)
+@router.post(
+    "/suspend",
+    summary="Suspend system",
+    responses={500: {"description": "Suspend failed"}},
+)
+@router.post(
+    "/power/suspend",
+    include_in_schema=False,
+    responses={500: {"description": "Suspend failed"}},
+)
 async def api_suspend(session: UserSession = Depends(require_admin)):
     """Suspend the system (requires administrative privileges)."""
     code, out, err = await run_sudo_async(["systemctl", "suspend"], password=None)
@@ -51,8 +75,16 @@ async def api_suspend(session: UserSession = Depends(require_admin)):
     return {"action": "suspend", "success": True, "output": out}
 
 
-@router.post("/governor", summary="Set CPU governor")
-@router.post("/power/governor", include_in_schema=False)
+@router.post(
+    "/governor",
+    summary="Set CPU governor",
+    responses={400: {"description": "Failed to set CPU governor"}},
+)
+@router.post(
+    "/power/governor",
+    include_in_schema=False,
+    responses={400: {"description": "Failed to set CPU governor"}},
+)
 async def api_set_governor(
     governor: str = Query(..., min_length=1, description="Target CPU governor name"),
     session: UserSession = Depends(require_admin),
@@ -88,8 +120,22 @@ class PowerScheduleRequest(BaseModel):
     message: str | None = Field(default="Scheduled from Lavender dashboard", description="Broadcast warning message")
 
 
-@router.post("/schedule", summary="Schedule a reboot or poweroff")
-@router.post("/power/schedule", include_in_schema=False)
+@router.post(
+    "/schedule",
+    summary="Schedule a reboot or poweroff",
+    responses={
+        400: {"description": "Invalid power schedule action or duration"},
+        500: {"description": "Failed to schedule power action"},
+    },
+)
+@router.post(
+    "/power/schedule",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Invalid power schedule action or duration"},
+        500: {"description": "Failed to schedule power action"},
+    },
+)
 async def api_schedule_power(
     payload: PowerScheduleRequest,
     session: UserSession = Depends(require_admin),
@@ -109,8 +155,16 @@ async def api_schedule_power(
     return res
 
 
-@router.post("/cancel-scheduled", summary="Cancel pending scheduled power action")
-@router.post("/power/cancel-scheduled", include_in_schema=False)
+@router.post(
+    "/cancel-scheduled",
+    summary="Cancel pending scheduled power action",
+    responses={500: {"description": "Failed to cancel scheduled power action"}},
+)
+@router.post(
+    "/power/cancel-scheduled",
+    include_in_schema=False,
+    responses={500: {"description": "Failed to cancel scheduled power action"}},
+)
 async def api_cancel_scheduled_power(session: UserSession = Depends(require_admin)):
     """Cancel any pending scheduled shutdown or reboot (Admin gated)."""
     res = await asyncio.to_thread(cancel_scheduled_action)

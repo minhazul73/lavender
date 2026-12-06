@@ -118,3 +118,25 @@ async def test_login_redirect_uses_safe_next(client):
         assert res.status_code == 200
         assert res.json()["redirect"] == "/overview"
 
+
+@pytest.mark.asyncio
+async def test_auth_error_responses(client, auth_client):
+    res_blank = await client.post("/auth/login", json={"username": "  ", "password": "secret"})
+    assert res_blank.status_code == 400
+
+    with patch("server.api.auth.authenticate_user", side_effect=RuntimeError("boom")):
+        res_err = await client.post("/auth/login", json={"username": "alice", "password": "secret"})
+        assert res_err.status_code == 500
+
+    with patch("server.api.auth.verify_sudo_password", return_value=(False, "bad")):
+        res_elevate = await auth_client.post("/auth/elevate", json={"password": "wrong"})
+        assert res_elevate.status_code == 400
+
+
+def test_auth_openapi_error_responses_documented():
+    from server.main import app
+
+    paths = app.openapi()["paths"]
+    assert {"400", "401", "500"} <= set(paths["/api/auth/login"]["post"]["responses"])
+    assert "400" in paths["/api/auth/elevate"]["post"]["responses"]
+

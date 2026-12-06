@@ -45,8 +45,16 @@ async def api_network(session: UserSession = Depends(require_session)):
     }
 
 
-@router.get("/ping", summary="Ping a target IP or host")
-@router.get("/network/ping", include_in_schema=False)
+@router.get(
+    "/ping",
+    summary="Ping a target IP or host",
+    responses={400: {"description": "Invalid target format"}},
+)
+@router.get(
+    "/network/ping",
+    include_in_schema=False,
+    responses={400: {"description": "Invalid target format"}},
+)
 async def api_ping(
     target: str = Query("8.8.8.8", description="Target IP or hostname to ping"),
     count: int = Query(3, ge=1, le=10, description="Ping packet count"),
@@ -59,8 +67,16 @@ async def api_ping(
     return await asyncio.to_thread(ping_test, target_clean, count=count)
 
 
-@router.get("/dns-query", summary="DNS resolution test")
-@router.get("/network/dns-query", include_in_schema=False)
+@router.get(
+    "/dns-query",
+    summary="DNS resolution test",
+    responses={400: {"description": "Invalid domain format"}},
+)
+@router.get(
+    "/network/dns-query",
+    include_in_schema=False,
+    responses={400: {"description": "Invalid domain format"}},
+)
 async def api_dns_query(
     domain: str = Query("google.com", description="Domain to resolve"),
     session: UserSession = Depends(require_session),

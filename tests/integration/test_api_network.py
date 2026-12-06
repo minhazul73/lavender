@@ -76,3 +76,11 @@ async def test_network_input_validation(auth_client):
 
     res_dns = await auth_client.get("/api/network/dns-query?domain=--flag")
     assert res_dns.status_code == 400
+
+
+def test_network_openapi_error_responses_documented():
+    from server.main import app
+
+    paths = app.openapi()["paths"]
+    assert "400" in paths["/api/network/ping"]["get"]["responses"]
+    assert "400" in paths["/api/network/dns-query"]["get"]["responses"]
