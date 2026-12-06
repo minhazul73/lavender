@@ -33,6 +33,39 @@ router = APIRouter()
 _MISSING_TTY_MSG = "Missing TTY name"
 _MODIFY_KEYS_ADMIN_MSG = "Admin privileges required to modify other users' keys"
 _PASSWORD_LENGTH_MSG = "Password must be at least 4 characters"
+_EDITABLE_USER_GROUPS = frozenset({
+    "wheel", "sudo", "docker", "audio", "video",
+    "netdev", "plugdev", "dialout", "input", "camera", "disk", "kvm",
+})
+
+
+async def _apply_group_member_change(username: str, group: str, *, add: bool) -> str | None:
+    """Add or remove a single group membership using Alpine/BusyBox or gpasswd fallback."""
+    primary_cmd = ["addgroup", username, group] if add else ["delgroup", username, group]
+    code, _, err = await run_sudo_async(primary_cmd)
+    if code == 0:
+        return None
+
+    flag = "-a" if add else "-d"
+    code2, _, err2 = await run_sudo_async(["gpasswd", flag, username, group])
+    if code2 == 0:
+        return None
+
+    verb = "add to" if add else "remove from"
+    return f"{verb} {group}: {err or err2}"
+
+
+async def _fallback_update_groups(
+    username: str, to_add: set[str], to_remove: set[str]
+) -> list[str]:
+    """Apply group additions and removals sequentially when usermod is unavailable."""
+    operations = [(g, True) for g in sorted(to_add)] + [(g, False) for g in sorted(to_remove)]
+    errors: list[str] = []
+    for group, add in operations:
+        err = await _apply_group_member_change(username, group, add=add)
+        if err:
+            errors.append(err)
+    return errors
 
 
 @router.get("", summary="Get users, groups, and access control overview")
@@ -237,11 +270,7 @@ async def api_update_user_groups(
 
     # Preserve unmanaged secondary groups that the user is already in
     current_user_groups = set(get_user_groups(username))
-    editable_groups = {
-        "wheel", "sudo", "docker", "audio", "video",
-        "netdev", "plugdev", "dialout", "input", "camera", "disk", "kvm"
-    }
-    unmanaged_groups = {g for g in current_user_groups if g not in editable_groups and g in system_groups}
+    unmanaged_groups = (current_user_groups & system_groups) - _EDITABLE_USER_GROUPS
 
     final_groups = sorted(unmanaged_groups | valid_requested)
     groups_arg = ",".join(final_groups)
@@ -251,23 +280,8 @@ async def api_update_user_groups(
     if code != 0:
         # Fallback for Alpine / BusyBox: addgroup and delgroup
         to_add = valid_requested - current_user_groups
-        to_remove = (current_user_groups & editable_groups) - valid_requested
-        err_messages = []
-
-        for g in to_add:
-            c, _, e = await run_sudo_async(["addgroup", username, g])
-            if c != 0:
-                c2, _, e2 = await run_sudo_async(["gpasswd", "-a", username, g])
-                if c2 != 0:
-                    err_messages.append(f"add to {g}: {e or e2}")
-
-        for g in to_remove:
-            c, _, e = await run_sudo_async(["delgroup", username, g])
-            if c != 0:
-                c2, _, e2 = await run_sudo_async(["gpasswd", "-d", username, g])
-                if c2 != 0:
-                    err_messages.append(f"remove from {g}: {e or e2}")
-
+        to_remove = (current_user_groups & _EDITABLE_USER_GROUPS) - valid_requested
+        err_messages = await _fallback_update_groups(username, to_add, to_remove)
         if err_messages:
             raise HTTPException(status_code=500, detail=f"Failed to update groups: {'; '.join(err_messages)}")
 

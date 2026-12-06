@@ -145,3 +145,46 @@ def test_users_openapi_error_responses_documented():
     assert {"400", "403"} <= set(paths["/api/users/{username}/ssh-keys/{key_index}"]["delete"]["responses"])
     assert {"400", "404", "500"} <= set(paths["/api/users/{username}/groups"]["post"]["responses"])
     assert {"400", "403", "500"} <= set(paths["/api/users/{username}/password"]["post"]["responses"])
+
+
+@pytest.mark.asyncio
+async def test_update_user_groups_fallback_gpasswd_and_removal_errors(admin_client, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr("server.api.users.parse_all_passwd_users", lambda: [{"name": "alice"}])
+    monkeypatch.setattr(
+        "server.api.users.parse_groups",
+        lambda: [
+            {"name": "wheel", "members": []},
+            {"name": "docker", "members": []},
+            {"name": "custom", "members": []},
+        ],
+    )
+    monkeypatch.setattr("server.api.users.get_user_groups", lambda _u: ["wheel", "custom"])
+
+    # usermod fails; addgroup fails -> gpasswd -a succeeds; delgroup succeeds
+    mock_sudo = AsyncMock(
+        side_effect=[
+            (1, "", "usermod missing"),  # usermod
+            (1, "", "addgroup failed"),  # addgroup docker
+            (0, "", ""),                 # gpasswd -a docker
+            (0, "", ""),                 # delgroup wheel
+        ]
+    )
+    monkeypatch.setattr("server.api.users.run_sudo_async", mock_sudo)
+    res_ok = await admin_client.post("/api/users/alice/groups", json={"groups": ["docker"]})
+    assert res_ok.status_code == 200
+    assert res_ok.json()["groups"] == ["custom", "docker"]
+
+    # Removal fails on both delgroup and gpasswd -d -> 500 with error detail
+    mock_sudo_fail = AsyncMock(
+        side_effect=[
+            (1, "", "usermod missing"),
+            (1, "", "delgroup err"),
+            (1, "", "gpasswd err"),
+        ]
+    )
+    monkeypatch.setattr("server.api.users.run_sudo_async", mock_sudo_fail)
+    res_fail = await admin_client.post("/api/users/alice/groups", json={"groups": []})
+    assert res_fail.status_code == 500
+    assert "remove from wheel" in res_fail.json()["detail"]
