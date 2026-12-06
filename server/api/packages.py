@@ -25,20 +25,23 @@ router = APIRouter()
 PACKAGE_NAME_REGEX = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.+:_-]*$")
 QUERY_REGEX = re.compile(r"^[a-zA-Z0-9.+:_-]+$")
 
+_INVALID_PACKAGE_NAME_MSG = "Invalid package name format"
+_INVALID_SEARCH_QUERY_MSG = "Invalid search query format"
+
 
 def _validate_package_name(pkg: str | None) -> str | None:
     if pkg is None:
         return None
     pkg = pkg.strip()
     if not pkg or not PACKAGE_NAME_REGEX.match(pkg) or pkg.startswith("-"):
-        raise HTTPException(status_code=400, detail="Invalid package name format")
+        raise HTTPException(status_code=400, detail=_INVALID_PACKAGE_NAME_MSG)
     return pkg
 
 
 def _validate_query(q: str) -> str:
     q = q.strip()
     if not q or not QUERY_REGEX.match(q) or q.startswith("-"):
-        raise HTTPException(status_code=400, detail="Invalid search query format")
+        raise HTTPException(status_code=400, detail=_INVALID_SEARCH_QUERY_MSG)
     return q
 
 
@@ -168,12 +171,12 @@ async def api_remove_package(
 @router.get(
     "/search",
     summary="Search packages",
-    responses={400: {"description": "Invalid search query format"}},
+    responses={400: {"description": _INVALID_SEARCH_QUERY_MSG}},
 )
 @router.get(
     "/packages/search",
     include_in_schema=False,
-    responses={400: {"description": "Invalid search query format"}},
+    responses={400: {"description": _INVALID_SEARCH_QUERY_MSG}},
 )
 async def api_search_packages(
     query: str = Query(..., min_length=1, description="Search query string"),
@@ -188,12 +191,12 @@ async def api_search_packages(
 @router.get(
     "/info",
     summary="Get package details",
-    responses={400: {"description": "Invalid package name format"}},
+    responses={400: {"description": _INVALID_PACKAGE_NAME_MSG}},
 )
 @router.get(
     "/packages/info",
     include_in_schema=False,
-    responses={400: {"description": "Invalid package name format"}},
+    responses={400: {"description": _INVALID_PACKAGE_NAME_MSG}},
 )
 async def api_package_info(
     package: str = Query(..., min_length=1, description="Package name"),

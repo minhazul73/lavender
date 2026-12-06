@@ -22,6 +22,9 @@ from server.services.network import (
 
 router = APIRouter()
 
+_INVALID_TARGET_MSG = "Invalid target format"
+_INVALID_DOMAIN_MSG = "Invalid domain format"
+
 
 @router.get("", summary="Get complete network information")
 @router.get("/", include_in_schema=False)
@@ -48,12 +51,12 @@ async def api_network(session: UserSession = Depends(require_session)):
 @router.get(
     "/ping",
     summary="Ping a target IP or host",
-    responses={400: {"description": "Invalid target format"}},
+    responses={400: {"description": _INVALID_TARGET_MSG}},
 )
 @router.get(
     "/network/ping",
     include_in_schema=False,
-    responses={400: {"description": "Invalid target format"}},
+    responses={400: {"description": _INVALID_TARGET_MSG}},
 )
 async def api_ping(
     target: str = Query("8.8.8.8", description="Target IP or hostname to ping"),
@@ -63,19 +66,19 @@ async def api_ping(
     """Ping a remote address and return round-trip latency and loss statistics."""
     target_clean = target.strip()
     if not re.match(r"^[a-zA-Z0-9.:_-]+$", target_clean) or target_clean.startswith("-"):
-        raise HTTPException(status_code=400, detail="Invalid target format")
+        raise HTTPException(status_code=400, detail=_INVALID_TARGET_MSG)
     return await asyncio.to_thread(ping_test, target_clean, count=count)
 
 
 @router.get(
     "/dns-query",
     summary="DNS resolution test",
-    responses={400: {"description": "Invalid domain format"}},
+    responses={400: {"description": _INVALID_DOMAIN_MSG}},
 )
 @router.get(
     "/network/dns-query",
     include_in_schema=False,
-    responses={400: {"description": "Invalid domain format"}},
+    responses={400: {"description": _INVALID_DOMAIN_MSG}},
 )
 async def api_dns_query(
     domain: str = Query("google.com", description="Domain to resolve"),
@@ -84,7 +87,7 @@ async def api_dns_query(
     """Test resolving a domain and measure lookup latency."""
     domain_clean = domain.strip().lower()
     if not re.match(r"^[a-zA-Z0-9.:_-]+$", domain_clean) or domain_clean.startswith("-"):
-        raise HTTPException(status_code=400, detail="Invalid domain format")
+        raise HTTPException(status_code=400, detail=_INVALID_DOMAIN_MSG)
     return await asyncio.to_thread(dns_lookup, domain_clean)
 
 

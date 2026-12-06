@@ -20,70 +20,75 @@ from server.services.power import (
 
 router = APIRouter()
 
+_REBOOT_FAILED_MSG = "Reboot failed"
+_POWEROFF_FAILED_MSG = "Poweroff failed"
+_SUSPEND_FAILED_MSG = "Suspend failed"
+_GOVERNOR_FAILED_MSG = "Failed to set CPU governor"
+
 
 @router.post(
     "/reboot",
     summary="Reboot system",
-    responses={500: {"description": "Reboot failed"}},
+    responses={500: {"description": _REBOOT_FAILED_MSG}},
 )
 @router.post(
     "/power/reboot",
     include_in_schema=False,
-    responses={500: {"description": "Reboot failed"}},
+    responses={500: {"description": _REBOOT_FAILED_MSG}},
 )
 async def api_reboot(session: UserSession = Depends(require_admin)):
     """Reboot the system (requires administrative privileges)."""
     code, out, err = await run_sudo_async(["systemctl", "reboot"], password=None)
     if code != 0:
-        raise HTTPException(status_code=500, detail=err or out or "Reboot failed")
+        raise HTTPException(status_code=500, detail=err or out or _REBOOT_FAILED_MSG)
     return {"action": "reboot", "success": True, "output": out}
 
 
 @router.post(
     "/poweroff",
     summary="Power off system",
-    responses={500: {"description": "Poweroff failed"}},
+    responses={500: {"description": _POWEROFF_FAILED_MSG}},
 )
 @router.post(
     "/power/poweroff",
     include_in_schema=False,
-    responses={500: {"description": "Poweroff failed"}},
+    responses={500: {"description": _POWEROFF_FAILED_MSG}},
 )
 async def api_poweroff(session: UserSession = Depends(require_admin)):
     """Power off the system (requires administrative privileges)."""
     code, out, err = await run_sudo_async(["systemctl", "poweroff"], password=None)
     if code != 0:
-        raise HTTPException(status_code=500, detail=err or out or "Poweroff failed")
+        raise HTTPException(status_code=500, detail=err or out or _POWEROFF_FAILED_MSG)
     return {"action": "poweroff", "success": True, "output": out}
 
 
 @router.post(
     "/suspend",
     summary="Suspend system",
-    responses={500: {"description": "Suspend failed"}},
+    responses={500: {"description": _SUSPEND_FAILED_MSG}},
 )
 @router.post(
     "/power/suspend",
     include_in_schema=False,
-    responses={500: {"description": "Suspend failed"}},
+    responses={500: {"description": _SUSPEND_FAILED_MSG}},
 )
 async def api_suspend(session: UserSession = Depends(require_admin)):
     """Suspend the system (requires administrative privileges)."""
     code, out, err = await run_sudo_async(["systemctl", "suspend"], password=None)
     if code != 0:
-        raise HTTPException(status_code=500, detail=err or out or "Suspend failed")
+        raise HTTPException(status_code=500, detail=err or out or _SUSPEND_FAILED_MSG)
     return {"action": "suspend", "success": True, "output": out}
 
 
 @router.post(
     "/governor",
     summary="Set CPU governor",
-    responses={400: {"description": "Failed to set CPU governor"}},
+    responses={400: {"description": _GOVERNOR_FAILED_MSG}},
 )
 @router.post(
     "/power/governor",
     include_in_schema=False,
-    responses={400: {"description": "Failed to set CPU governor"}},
+    responses={400: {"description": _GOVERNOR_FAILED_MSG}},
 )
 async def api_set_governor(
     governor: str = Query(..., min_length=1, description="Target CPU governor name"),
@@ -92,7 +97,7 @@ async def api_set_governor(
     """Set CPU frequency governor across all CPU cores (Admin gated)."""
     res = await asyncio.to_thread(set_cpu_governor, governor)
     if not res.get("success"):
-        raise HTTPException(status_code=400, detail=res.get("error", "Failed to set CPU governor"))
+        raise HTTPException(status_code=400, detail=res.get("error", _GOVERNOR_FAILED_MSG))
     return res
 
 

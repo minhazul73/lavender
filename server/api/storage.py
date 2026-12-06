@@ -33,7 +33,11 @@ async def api_storage(session: UserSession | None = Depends(get_current_session)
     }
 
 
-@router.post("/unmount", summary="Unmount filesystem")
+@router.post(
+    "/unmount",
+    summary="Unmount filesystem",
+    responses={500: {"description": "Filesystem unmount failed"}},
+)
 async def api_unmount(
     mount_point: str = Query(..., description="Mount point to unmount"),
     session: UserSession = Depends(require_admin),

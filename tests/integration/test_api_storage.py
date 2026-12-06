@@ -136,3 +136,10 @@ async def test_root_path_permissions_and_is_writable(auth_client):
         vdata = view_res.json()
         assert vdata["is_text"] is True
         assert vdata["content"] is not None
+
+
+def test_storage_unmount_openapi_error_documented():
+    from server.main import app
+
+    paths = app.openapi()["paths"]
+    assert "500" in paths["/api/storage/unmount"]["post"]["responses"]

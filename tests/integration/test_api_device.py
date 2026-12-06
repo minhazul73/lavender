@@ -141,12 +141,15 @@ async def test_live_sse_endpoint_streams_filtered_metrics(mock_sysfs):
 def test_live_sse_annotated_and_openapi():
     from typing import get_type_hints
 
+    from server.api.device import api_battery, api_device_info
     from server.api.live import live_sse
     from server.main import app
 
     hints = get_type_hints(live_sse, include_extras=True)
     assert hasattr(hints["session"], "__metadata__")
     assert hasattr(hints["metrics"], "__metadata__")
+    assert hasattr(get_type_hints(api_device_info, include_extras=True)["session"], "__metadata__")
+    assert hasattr(get_type_hints(api_battery, include_extras=True)["session"], "__metadata__")
 
     paths = app.openapi()["paths"]
     assert "503" in paths["/api/live"]["get"]["responses"]

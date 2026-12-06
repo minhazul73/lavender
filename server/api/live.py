@@ -105,8 +105,6 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
             next_due_time = min(next_send[m] for m in requested)
             sleep_sec = max(0.05, next_due_time - time.monotonic())
             await asyncio.sleep(sleep_sec)
-    except asyncio.CancelledError:
-        raise
     finally:
         if reserve_client:
             await monitor.remove_client()

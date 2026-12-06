@@ -30,6 +30,12 @@ router = APIRouter()
 
 SERVICE_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_@.][a-zA-Z0-9_\-@.]*$")
 
+_INVALID_SERVICE_NAME_DESC = "Invalid service name format"
+_INVALID_SERVICE_ACTION_DESC = "Invalid service name or action"
+_SERVICE_ADMIN_DESC = "Administrative privileges required to modify system services"
+_SERVICE_ACTION_FAILED_DESC = "Service action failed"
+_INVALID_PID_MSG = "PID must be a positive integer"
+
 
 def validate_service_name(name: str) -> str:
     """Validate systemd service/unit name to prevent argument injection."""
@@ -59,12 +65,12 @@ async def api_list_services(
 @router.get(
     "/services/{service_name}",
     summary="Get service status",
-    responses={400: {"description": "Invalid service name format"}},
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
 )
 @router.get(
     "/system/services/{service_name}",
     include_in_schema=False,
-    responses={400: {"description": "Invalid service name format"}},
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
 )
 async def api_service_status(
     service_name: str,
@@ -80,12 +86,12 @@ async def api_service_status(
 @router.get(
     "/services/{service_name}/logs",
     summary="Get service logs",
-    responses={400: {"description": "Invalid service name format"}},
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
 )
 @router.get(
     "/system/services/{service_name}/logs",
     include_in_schema=False,
-    responses={400: {"description": "Invalid service name format"}},
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
 )
 async def api_service_logs(
     service_name: str,
@@ -103,18 +109,18 @@ async def api_service_logs(
     "/services/{service_name}/{action}",
     summary="Execute action on service",
     responses={
-        400: {"description": "Invalid service name or action"},
-        403: {"description": "Administrative privileges required to modify system services"},
-        500: {"description": "Service action failed"},
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
     },
 )
 @router.post(
     "/system/services/{service_name}/{action}",
     include_in_schema=False,
     responses={
-        400: {"description": "Invalid service name or action"},
-        403: {"description": "Administrative privileges required to modify system services"},
-        500: {"description": "Service action failed"},
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
     },
 )
 async def api_service_action(
@@ -156,18 +162,18 @@ class ServiceActionPayload(BaseModel):
     "/services/action",
     summary="Execute action on service via body",
     responses={
-        400: {"description": "Invalid service name or action"},
-        403: {"description": "Administrative privileges required to modify system services"},
-        500: {"description": "Service action failed"},
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
     },
 )
 @router.post(
     "/system/services/action",
     include_in_schema=False,
     responses={
-        400: {"description": "Invalid service name or action"},
-        403: {"description": "Administrative privileges required to modify system services"},
-        500: {"description": "Service action failed"},
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
     },
 )
 async def api_service_action_body(
@@ -241,7 +247,7 @@ class KillProcessRequest(BaseModel):
     "/processes/kill",
     summary="Kill process by PID",
     responses={
-        400: {"description": "PID must be a positive integer"},
+        400: {"description": _INVALID_PID_MSG},
         500: {"description": "Failed to terminate process"},
     },
 )
@@ -249,7 +255,7 @@ class KillProcessRequest(BaseModel):
     "/system/processes/kill",
     include_in_schema=False,
     responses={
-        400: {"description": "PID must be a positive integer"},
+        400: {"description": _INVALID_PID_MSG},
         500: {"description": "Failed to terminate process"},
     },
 )
@@ -272,7 +278,7 @@ async def api_kill_process(
             if target_pid is None or target_pid < 1:
                 raise ValueError
         except (ValueError, TypeError):
-            raise HTTPException(status_code=400, detail="PID must be a positive integer")
+            raise HTTPException(status_code=400, detail=_INVALID_PID_MSG)
 
     code, out, err = await run_sudo_async(["kill", "-9", str(target_pid)], password=None)
     if code != 0:
