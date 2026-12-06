@@ -4,6 +4,8 @@ Shared /proc/meminfo parsing, calculation, and formatting helpers.
 
 from __future__ import annotations
 
+PROC_MEMINFO_PATH = "/proc/meminfo"
+
 
 def parse_meminfo_text(text: str | None) -> dict[str, int]:
     """Parse /proc/meminfo text into a dict of integer kB values."""

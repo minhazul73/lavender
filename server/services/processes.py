@@ -7,7 +7,12 @@ import os
 
 from server.core.executor import get_executor
 from server.core.sysfs import get_sysfs_reader
-from server.utils.memory import compute_memory_metrics, format_mem_kb, parse_meminfo_text
+from server.utils.memory import (
+    PROC_MEMINFO_PATH,
+    compute_memory_metrics,
+    format_mem_kb,
+    parse_meminfo_text,
+)
 
 
 def run_command(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
@@ -143,7 +148,7 @@ def get_top_processes(sort_by: str = "mem", limit: int = 0) -> list[dict]:
 
     total_mem_kb = 0
     try:
-        with open("/proc/meminfo") as f:
+        with open(PROC_MEMINFO_PATH) as f:
             for line in f:
                 if line.startswith("MemTotal:"):
                     total_mem_kb = float(line.split()[1])
@@ -217,7 +222,7 @@ def kill_process(pid: int, signal: int = 9) -> dict:
 def get_memory_info() -> dict:
     """Get detailed memory information from /proc/meminfo."""
     try:
-        with open("/proc/meminfo") as f:
+        with open(PROC_MEMINFO_PATH) as f:
             return {
                 p[0].strip(): p[1].strip()[:-3] if p[1].strip().endswith(" kB") else p[1].strip()
                 for line in f if len(p := line.strip().split(": ")) == 2
@@ -232,7 +237,7 @@ def get_memory_human() -> dict:
     Uses the same ``MemTotal - MemAvailable`` calculation and kB formatting
     as the live RAM collector so the homepage and processes page stay aligned.
     """
-    text = get_sysfs_reader().read_file("/proc/meminfo")
+    text = get_sysfs_reader().read_file(PROC_MEMINFO_PATH)
     if text is None:
         return {"raw": "", "error": "Cannot read /proc/meminfo", "parsed": {}}
 

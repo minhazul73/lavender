@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from server.core.config import SSE_RAM_INTERVAL_MS
 from server.services.live_buffer import MetricCollector
-from server.utils.memory import compute_memory_metrics, parse_meminfo_text
+from server.utils.memory import PROC_MEMINFO_PATH, compute_memory_metrics, parse_meminfo_text
 
 
 def _read_file(path: str) -> str | None:
@@ -50,7 +50,7 @@ class RAMCollector(MetricCollector):
 
     def _parse_meminfo(self) -> dict[str, int]:
         """Parse /proc/meminfo, return dict of kB values."""
-        return parse_meminfo_text(_read_file("/proc/meminfo"))
+        return parse_meminfo_text(_read_file(PROC_MEMINFO_PATH))
 
 
 RamCollector = RAMCollector
