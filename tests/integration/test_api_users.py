@@ -56,24 +56,22 @@ async def test_change_password(auth_client, regular_session, mock_executor):
 
 @pytest.mark.asyncio
 async def test_update_user_groups(admin_client, monkeypatch):
-    from unittest.mock import AsyncMock
+    from unittest.mock import AsyncMock, call
 
     monkeypatch.setattr(
         "server.api.users.parse_all_passwd_users",
         lambda: [{"name": "alice", "is_human": True}],
     )
     monkeypatch.setattr(
-        "server.api.users.parse_groups",
+        "server.services.user_groups.parse_groups",
         lambda: [{"name": "wheel", "gid": 10, "members": []}],
     )
     monkeypatch.setattr(
-        "server.api.users.get_user_groups",
+        "server.services.user_groups.get_user_groups",
         lambda username: ["wheel"],
     )
-    monkeypatch.setattr(
-        "server.api.users.run_sudo_async",
-        AsyncMock(return_value=(0, "", "")),
-    )
+    mock_sudo = AsyncMock(return_value=(0, "", ""))
+    monkeypatch.setattr("server.api.users.run_sudo_async", mock_sudo)
 
     res = await admin_client.post(
         "/api/users/alice/groups",
@@ -81,6 +79,7 @@ async def test_update_user_groups(admin_client, monkeypatch):
     )
     assert res.status_code == 200
     assert res.json()["success"] is True
+    assert mock_sudo.await_args_list == [call(["usermod", "-G", "wheel", "alice"])]
 
 
 @pytest.mark.asyncio
@@ -118,8 +117,8 @@ async def test_users_error_paths(auth_client, admin_client, regular_session, moc
     assert (await admin_client.post("/api/users/missing/groups", json={"groups": ["wheel"]})).status_code == 404
 
     monkeypatch.setattr("server.api.users.parse_all_passwd_users", lambda: [{"name": "alice"}])
-    monkeypatch.setattr("server.api.users.parse_groups", lambda: [{"name": "wheel", "members": []}])
-    monkeypatch.setattr("server.api.users.get_user_groups", lambda _u: [])
+    monkeypatch.setattr("server.services.user_groups.parse_groups", lambda: [{"name": "wheel", "members": []}])
+    monkeypatch.setattr("server.services.user_groups.get_user_groups", lambda _u: [])
     monkeypatch.setattr("server.api.users.run_sudo_async", AsyncMock(return_value=(1, "", "sudo error")))
     assert (await admin_client.post("/api/users/alice/groups", json={"groups": ["wheel"]})).status_code == 500
 
@@ -149,18 +148,18 @@ def test_users_openapi_error_responses_documented():
 
 @pytest.mark.asyncio
 async def test_update_user_groups_fallback_gpasswd_and_removal_errors(admin_client, monkeypatch):
-    from unittest.mock import AsyncMock
+    from unittest.mock import AsyncMock, call
 
     monkeypatch.setattr("server.api.users.parse_all_passwd_users", lambda: [{"name": "alice"}])
     monkeypatch.setattr(
-        "server.api.users.parse_groups",
+        "server.services.user_groups.parse_groups",
         lambda: [
             {"name": "wheel", "members": []},
             {"name": "docker", "members": []},
             {"name": "custom", "members": []},
         ],
     )
-    monkeypatch.setattr("server.api.users.get_user_groups", lambda _u: ["wheel", "custom"])
+    monkeypatch.setattr("server.services.user_groups.get_user_groups", lambda _u: ["wheel", "custom"])
 
     # usermod fails; addgroup fails -> gpasswd -a succeeds; delgroup succeeds
     mock_sudo = AsyncMock(
@@ -175,6 +174,12 @@ async def test_update_user_groups_fallback_gpasswd_and_removal_errors(admin_clie
     res_ok = await admin_client.post("/api/users/alice/groups", json={"groups": ["docker"]})
     assert res_ok.status_code == 200
     assert res_ok.json()["groups"] == ["custom", "docker"]
+    assert mock_sudo.await_args_list == [
+        call(["usermod", "-G", "custom,docker", "alice"]),
+        call(["addgroup", "alice", "docker"]),
+        call(["gpasswd", "-a", "alice", "docker"]),
+        call(["delgroup", "alice", "wheel"]),
+    ]
 
     # Removal fails on both delgroup and gpasswd -d -> 500 with error detail
     mock_sudo_fail = AsyncMock(
@@ -188,3 +193,8 @@ async def test_update_user_groups_fallback_gpasswd_and_removal_errors(admin_clie
     res_fail = await admin_client.post("/api/users/alice/groups", json={"groups": []})
     assert res_fail.status_code == 500
     assert "remove from wheel" in res_fail.json()["detail"]
+    assert mock_sudo_fail.await_args_list == [
+        call(["usermod", "-G", "custom", "alice"]),
+        call(["delgroup", "alice", "wheel"]),
+        call(["gpasswd", "-d", "alice", "wheel"]),
+    ]
