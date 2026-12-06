@@ -19,6 +19,20 @@ export const RamCard: React.FC<RamCardProps> = ({ ram, ramPaths }) => {
   const ramSwapUsed = ram?.swap_used ?? 0;
   const ramCached = (ram?.cached ?? 0) + (ram?.buffers ?? 0);
 
+  let secondaryLabel = '—';
+  if (hasRam) {
+    secondaryLabel = ramSwapTotal > 0
+      ? `Swap: ${formatMemKb(ramSwapUsed)}`
+      : `Cache: ${formatMemKb(ramCached)}`;
+  }
+
+  let barTone = '';
+  if (ramPct > 85) {
+    barTone = 'crit';
+  } else if (ramPct > 70) {
+    barTone = 'warn';
+  }
+
   return (
     <section className="card card-ram" style={{ position: 'relative' }}>
       <div className="card-header">
@@ -52,14 +66,14 @@ export const RamCard: React.FC<RamCardProps> = ({ ram, ramPaths }) => {
         </div>
         <div className="progress-bar-outer" style={{ margin: '8px 0' }}>
           <div
-            className={`progress-bar-inner ${ramPct > 85 ? 'crit' : ramPct > 70 ? 'warn' : ''}`}
+            className={`progress-bar-inner ${barTone}`}
             style={{ width: `${hasRam ? Math.min(100, Math.max(0, ramPct)) : 0}%` }}
           />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span className="stat-sub">{hasRam ? `${formatMemKb(ramAvail)} free` : '—'}</span>
           <span className="stat-sub font-mono" style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-            {!hasRam ? '—' : ramSwapTotal > 0 ? `Swap: ${formatMemKb(ramSwapUsed)}` : `Cache: ${formatMemKb(ramCached)}`}
+            {secondaryLabel}
           </span>
         </div>
         <svg className="sparkline" id="sparkline-ram" viewBox="0 0 100 32" preserveAspectRatio="none">
