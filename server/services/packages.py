@@ -3,12 +3,22 @@ Distro-Agnostic Package Management Service.
 Supports Alpine/postmarketOS (apk), Debian/Ubuntu/Linux Mint (apt/dpkg),
 Arch Linux/Manjaro (pacman), and Fedora/RHEL (dnf/rpm).
 """
-import re
 import shutil
 import time
 from typing import Any
 
 from server.utils.subprocess import run_command, run_sudo_command
+
+
+def _extract_upgradable_from(line: str) -> str:
+    """Extract the installed version from an '[upgradable from: <ver>]' marker."""
+    _, sep, after = line.partition("[upgradable from:")
+    if not sep:
+        return ""
+    ver, closing, _ = after.partition("]")
+    if not closing:
+        return ""
+    return ver.strip()
 
 # In-memory cache for installed packages list (reduces CPU/disk load on host)
 _PACKAGES_CACHE: dict = {
@@ -137,10 +147,9 @@ class ApkManager(BasePackageManager):
                 else:
                     pkg_info["name_clean"] = parts[0]
 
-                if "[upgradable from:" in line:
-                    m = re.search(r"\[upgradable from:\s*([^\]]+)\]", line)
-                    if m:
-                        pkg_info["current_version"] = m.group(1).strip()
+                current_ver = _extract_upgradable_from(line)
+                if current_ver:
+                    pkg_info["current_version"] = current_ver
 
                 packages.append(pkg_info)
         return packages
@@ -244,10 +253,7 @@ class AptManager(BasePackageManager):
                 new_ver = parts[1]
                 arch = parts[2] if len(parts) > 2 and not parts[2].startswith("[") else ""
 
-                current_ver = ""
-                m = re.search(r"\[upgradable from:\s*([^\]]+)\]", line)
-                if m:
-                    current_ver = m.group(1).strip()
+                current_ver = _extract_upgradable_from(line)
 
                 packages.append({
                     "name": name_part,

@@ -57,6 +57,18 @@ class TestApkManager:
         assert pkgs[0]["current_version"] == "busybox-1.36.1-r2"
 
     @patch("server.services.packages.run_command")
+    def test_get_upgradable_packages_malformed_marker(self, mock_run):
+        long_spaces = " " * 50000
+        mock_run.return_value = (
+            0,
+            f"busybox-1.36.1-r3 aarch64 {{busybox}} [upgradable from:{long_spaces}\n",
+            "",
+        )
+        pkgs = ApkManager().get_upgradable_packages()
+        assert len(pkgs) == 1
+        assert "current_version" not in pkgs[0]
+
+    @patch("server.services.packages.run_command")
     def test_get_upgradable_packages_fail(self, mock_run):
         mock_run.return_value = (1, "", "network error")
         pkgs = ApkManager().get_upgradable_packages()
