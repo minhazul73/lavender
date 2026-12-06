@@ -85,8 +85,16 @@ async def api_users(session: UserSession = Depends(require_session)):
     }
 
 
-@router.post("/session/terminate", summary="Terminate active user session")
-@router.post("/users/session/terminate", include_in_schema=False)
+@router.post(
+    "/session/terminate",
+    summary="Terminate active user session",
+    responses={400: {"description": "Missing TTY name"}},
+)
+@router.post(
+    "/users/session/terminate",
+    include_in_schema=False,
+    responses={400: {"description": "Missing TTY name"}},
+)
 async def api_terminate_session(
     payload: dict,
     session: UserSession = Depends(require_admin),
@@ -102,8 +110,16 @@ async def api_terminate_session(
     return {"success": True, "message": f"Session on {clean_tty} terminated"}
 
 
-@router.get("/{username}/ssh-keys", summary="Get user public SSH keys")
-@router.get("/users/{username}/ssh-keys", include_in_schema=False)
+@router.get(
+    "/{username}/ssh-keys",
+    summary="Get user public SSH keys",
+    responses={403: {"description": "Administrative privileges required to view other users' keys"}},
+)
+@router.get(
+    "/users/{username}/ssh-keys",
+    include_in_schema=False,
+    responses={403: {"description": "Administrative privileges required to view other users' keys"}},
+)
 async def api_get_ssh_keys(
     username: str,
     session: UserSession = Depends(require_session),
@@ -115,8 +131,22 @@ async def api_get_ssh_keys(
     return {"username": username, "keys": keys}
 
 
-@router.post("/{username}/ssh-keys", summary="Add public SSH key to user")
-@router.post("/users/{username}/ssh-keys", include_in_schema=False)
+@router.post(
+    "/{username}/ssh-keys",
+    summary="Add public SSH key to user",
+    responses={
+        400: {"description": "Key content is missing or invalid"},
+        403: {"description": "Administrative privileges required to modify other users' keys"},
+    },
+)
+@router.post(
+    "/users/{username}/ssh-keys",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Key content is missing or invalid"},
+        403: {"description": "Administrative privileges required to modify other users' keys"},
+    },
+)
 async def api_add_ssh_key(
     username: str,
     payload: dict,
@@ -134,8 +164,22 @@ async def api_add_ssh_key(
     return {"success": True, "message": "SSH key added successfully"}
 
 
-@router.delete("/{username}/ssh-keys/{key_index}", summary="Delete public SSH key")
-@router.delete("/users/{username}/ssh-keys/{key_index}", include_in_schema=False)
+@router.delete(
+    "/{username}/ssh-keys/{key_index}",
+    summary="Delete public SSH key",
+    responses={
+        400: {"description": "Failed to delete SSH key"},
+        403: {"description": "Administrative privileges required to modify other users' keys"},
+    },
+)
+@router.delete(
+    "/users/{username}/ssh-keys/{key_index}",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Failed to delete SSH key"},
+        403: {"description": "Administrative privileges required to modify other users' keys"},
+    },
+)
 async def api_delete_ssh_key(
     username: str,
     key_index: int,
@@ -150,8 +194,24 @@ async def api_delete_ssh_key(
     return {"success": True, "message": "SSH key removed"}
 
 
-@router.post("/{username}/groups", summary="Update secondary groups for user")
-@router.post("/users/{username}/groups", include_in_schema=False)
+@router.post(
+    "/{username}/groups",
+    summary="Update secondary groups for user",
+    responses={
+        400: {"description": "Invalid groups payload"},
+        404: {"description": "User does not exist"},
+        500: {"description": "Failed to update user groups"},
+    },
+)
+@router.post(
+    "/users/{username}/groups",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Invalid groups payload"},
+        404: {"description": "User does not exist"},
+        500: {"description": "Failed to update user groups"},
+    },
+)
 async def api_update_user_groups(
     username: str,
     payload: dict,
@@ -210,8 +270,24 @@ async def api_update_user_groups(
     return {"success": True, "message": f"Updated groups for {username}", "groups": final_groups}
 
 
-@router.post("/{username}/password", summary="Change user password")
-@router.post("/users/{username}/password", include_in_schema=False)
+@router.post(
+    "/{username}/password",
+    summary="Change user password",
+    responses={
+        400: {"description": "Password must be at least 4 characters"},
+        403: {"description": "Administrative privileges required"},
+        500: {"description": "Failed to change password"},
+    },
+)
+@router.post(
+    "/users/{username}/password",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Password must be at least 4 characters"},
+        403: {"description": "Administrative privileges required"},
+        500: {"description": "Failed to change password"},
+    },
+)
 async def api_change_password(
     username: str,
     payload: dict,
