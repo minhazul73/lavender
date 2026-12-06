@@ -66,8 +66,22 @@ async def api_packages(
     }
 
 
-@router.post("/upgrade", summary="Upgrade packages")
-@router.post("/packages/upgrade", include_in_schema=False)
+@router.post(
+    "/upgrade",
+    summary="Upgrade packages",
+    responses={
+        400: {"description": "Invalid package name or upgrade unavailable"},
+        500: {"description": "Package upgrade failed"},
+    },
+)
+@router.post(
+    "/packages/upgrade",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Invalid package name or upgrade unavailable"},
+        500: {"description": "Package upgrade failed"},
+    },
+)
 async def api_upgrade_packages(
     package: str | None = Query(None, description="Optional single package name to upgrade"),
     session: UserSession = Depends(require_admin),
@@ -85,8 +99,22 @@ async def api_upgrade_packages(
     return {"action": "upgrade", "package": valid_package, "success": True, "output": out}
 
 
-@router.post("/install", summary="Install package")
-@router.post("/packages/install", include_in_schema=False)
+@router.post(
+    "/install",
+    summary="Install package",
+    responses={
+        400: {"description": "Invalid package name or install unavailable"},
+        500: {"description": "Package installation failed"},
+    },
+)
+@router.post(
+    "/packages/install",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Invalid package name or install unavailable"},
+        500: {"description": "Package installation failed"},
+    },
+)
 async def api_install_package(
     package: str = Query(..., min_length=1, description="Package name to install"),
     session: UserSession = Depends(require_admin),
@@ -104,8 +132,22 @@ async def api_install_package(
     return {"action": "install", "package": valid_package, "success": True, "output": out}
 
 
-@router.post("/remove", summary="Remove package")
-@router.post("/packages/remove", include_in_schema=False)
+@router.post(
+    "/remove",
+    summary="Remove package",
+    responses={
+        400: {"description": "Invalid package name or remove unavailable"},
+        500: {"description": "Package removal failed"},
+    },
+)
+@router.post(
+    "/packages/remove",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Invalid package name or remove unavailable"},
+        500: {"description": "Package removal failed"},
+    },
+)
 async def api_remove_package(
     package: str = Query(..., min_length=1, description="Package name to remove"),
     session: UserSession = Depends(require_admin),
@@ -123,8 +165,16 @@ async def api_remove_package(
     return {"action": "remove", "package": valid_package, "success": True, "output": out}
 
 
-@router.get("/search", summary="Search packages")
-@router.get("/packages/search", include_in_schema=False)
+@router.get(
+    "/search",
+    summary="Search packages",
+    responses={400: {"description": "Invalid search query format"}},
+)
+@router.get(
+    "/packages/search",
+    include_in_schema=False,
+    responses={400: {"description": "Invalid search query format"}},
+)
 async def api_search_packages(
     query: str = Query(..., min_length=1, description="Search query string"),
     session: UserSession = Depends(require_session),
@@ -135,8 +185,16 @@ async def api_search_packages(
     return {"results": results}
 
 
-@router.get("/info", summary="Get package details")
-@router.get("/packages/info", include_in_schema=False)
+@router.get(
+    "/info",
+    summary="Get package details",
+    responses={400: {"description": "Invalid package name format"}},
+)
+@router.get(
+    "/packages/info",
+    include_in_schema=False,
+    responses={400: {"description": "Invalid package name format"}},
+)
 async def api_package_info(
     package: str = Query(..., min_length=1, description="Package name"),
     session: UserSession = Depends(require_session),
