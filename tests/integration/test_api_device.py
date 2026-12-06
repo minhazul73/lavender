@@ -123,4 +123,33 @@ async def test_live_sse_streaming_response_cleanup_failure_logged_and_preserves_
         mock_log.assert_called_once_with("Failed to release SSE client capacity")
 
 
+@pytest.mark.asyncio
+async def test_live_sse_endpoint_streams_filtered_metrics(mock_sysfs):
+    from unittest.mock import AsyncMock, patch
+
+    from server.api.live import SSEStreamingResponse, live_sse
+
+    mock_monitor = AsyncMock()
+    with patch("server.api.live.get_live_monitor", return_value=mock_monitor):
+        resp = await live_sse(metrics=["cpu,ram"])
+
+    assert isinstance(resp, SSEStreamingResponse)
+    assert resp.media_type == "text/event-stream"
+    mock_monitor.add_client.assert_awaited_once()
+
+
+def test_live_sse_annotated_and_openapi():
+    from typing import get_type_hints
+
+    from server.api.live import live_sse
+    from server.main import app
+
+    hints = get_type_hints(live_sse, include_extras=True)
+    assert hasattr(hints["session"], "__metadata__")
+    assert hasattr(hints["metrics"], "__metadata__")
+
+    paths = app.openapi()["paths"]
+    assert "503" in paths["/api/live"]["get"]["responses"]
+
+
 

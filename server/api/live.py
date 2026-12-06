@@ -9,6 +9,7 @@ import asyncio
 import json
 import logging
 import time
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -133,11 +134,19 @@ class SSEStreamingResponse(StreamingResponse):
                     logger.exception("Failed to release SSE client capacity")
 
 
-@router.get("/device/live", include_in_schema=False)
-@router.get("/live", summary="Stream live telemetry via SSE")
+@router.get(
+    "/device/live",
+    include_in_schema=False,
+    responses={503: {"description": "Maximum live SSE clients reached"}},
+)
+@router.get(
+    "/live",
+    summary="Stream live telemetry via SSE",
+    responses={503: {"description": "Maximum live SSE clients reached"}},
+)
 async def live_sse(
-    metrics: list[str] | None = Query(None, description="Comma-separated metric names"),
-    session: UserSession | None = Depends(get_current_session),
+    metrics: Annotated[list[str] | None, Query(description="Comma-separated metric names")] = None,
+    session: Annotated[UserSession | None, Depends(get_current_session)] = None,
 ):
     """SSE endpoint streaming live metrics. Publicly accessible for overview homepage.
 
