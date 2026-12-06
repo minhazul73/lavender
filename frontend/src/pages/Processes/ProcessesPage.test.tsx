@@ -137,10 +137,41 @@ describe('ProcessesPage', () => {
     expect(await screen.findByText('Memory Usage')).toBeInTheDocument();
     expect(screen.getByText('4.0G of 8.0G utilized')).toBeInTheDocument();
     expect(screen.getByText('50.0%')).toBeInTheDocument();
+    expect(screen.getByText('Avail: 3.2G')).toBeInTheDocument();
     expect(screen.getByText('System Uptime')).toBeInTheDocument();
     expect(screen.getByText('2d 4h 12m')).toBeInTheDocument();
     expect(screen.getByText(/total system processes/i)).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
+  });
+
+  it('displays available memory and 0.0% when percent is 0', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ...mockProcessesData,
+      memory: {
+        parsed: {
+          total: '3.5 GB',
+          used: '0 kB',
+          free: '491.3 MB',
+          available: '3.5 GB',
+          percent: 0,
+          swap_total: '5.3 GB',
+          swap_used: '0 kB',
+        },
+      },
+    });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <ProcessesPage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    expect(await screen.findByText('0 kB of 3.5 GB utilized')).toBeInTheDocument();
+    expect(screen.getByText('0.0%')).toBeInTheDocument();
+    expect(screen.getByText('Avail: 3.5 GB')).toBeInTheDocument();
+    expect(screen.getByText('Swap: 0 kB / 5.3 GB')).toBeInTheDocument();
   });
 
   it('filters processes by user dropdown', async () => {

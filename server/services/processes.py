@@ -6,6 +6,8 @@ import heapq
 import os
 
 from server.core.executor import get_executor
+from server.core.sysfs import get_sysfs_reader
+from server.utils.memory import compute_memory_metrics, format_mem_kb, parse_meminfo_text
 
 
 def run_command(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
@@ -225,24 +227,29 @@ def get_memory_info() -> dict:
 
 
 def get_memory_human() -> dict:
-    """Get memory info in human-readable format using free -h style."""
-    code, out, err = run_command(["free", "-h"], timeout=5)
-    result = {"raw": out, "error": err, "parsed": {}}
-    if code == 0:
-        lines = out.split("\n")
-        if len(lines) >= 2 and len(mem := lines[1].split()) >= 4:
-            result["parsed"] = {
-                "total": mem[1], "used": mem[2], "free": mem[3], "shared": mem[4] if len(mem) > 4 else "0",
-            }
-        if len(lines) >= 3 and len(swap := lines[2].split()) >= 4:
-            result["parsed"].update({"swap_total": swap[1], "swap_used": swap[2], "swap_free": swap[3]})
+    """Get memory info in human-readable format from /proc/meminfo.
 
-    try:
-        with open("/proc/meminfo") as f:
-            meminfo = {p[0].strip(): float(p[1].split()[0]) for line in f if len(p := line.split(":")) == 2}
-        total, avail = meminfo.get("MemTotal", 0), meminfo.get("MemAvailable", meminfo.get("MemFree", 0))
-        if total > 0:
-            result["parsed"]["percent"] = round(((total - avail) / total) * 100, 1)
-    except Exception:
-        pass
-    return result
+    Uses the same ``MemTotal - MemAvailable`` calculation and kB formatting
+    as the live RAM collector so the homepage and processes page stay aligned.
+    """
+    text = get_sysfs_reader().read_file("/proc/meminfo")
+    if text is None:
+        return {"raw": "", "error": "Cannot read /proc/meminfo", "parsed": {}}
+
+    meminfo = parse_meminfo_text(text)
+    if not meminfo or meminfo.get("MemTotal", 0) <= 0:
+        return {"raw": text, "error": "No memory data available", "parsed": {}}
+
+    metrics = compute_memory_metrics(meminfo)
+    parsed = {
+        "total": format_mem_kb(metrics["total"]),
+        "used": format_mem_kb(metrics["used"]),
+        "free": format_mem_kb(metrics["free"]),
+        "available": format_mem_kb(metrics["available"]),
+        "shared": format_mem_kb(metrics["shared"]),
+        "percent": round(float(metrics["used_pct"]), 1),
+        "swap_total": format_mem_kb(metrics["swap_total"]),
+        "swap_used": format_mem_kb(metrics["swap_used"]),
+        "swap_free": format_mem_kb(metrics["swap_free"]),
+    }
+    return {"raw": "", "error": "", "parsed": parsed}

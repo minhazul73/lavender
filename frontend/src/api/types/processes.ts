@@ -38,6 +38,7 @@ export interface ProcessesOverviewResponse {
       total?: string;
       used?: string;
       free?: string;
+      available?: string;
       shared?: string;
       percent?: number;
       swap_total?: string;
