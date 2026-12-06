@@ -4,6 +4,7 @@ Provides system model metadata, kernel version, battery, thermal sensors, and up
 """
 
 import asyncio
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
@@ -23,14 +24,18 @@ router = APIRouter()
 
 @router.get("/info", summary="Get system hardware, OS, and kernel info")
 @router.get("/device/info", include_in_schema=False)
-async def api_device_info(session: UserSession | None = Depends(get_current_session)):
+async def api_device_info(
+    session: Annotated[UserSession | None, Depends(get_current_session)] = None,
+):
     """Get dynamic system, hardware model, OS, and kernel metadata."""
     return get_system_info()
 
 
 @router.get("/battery", summary="Get battery, thermal sensors, and CPU frequencies")
 @router.get("/device/battery", include_in_schema=False)
-async def api_battery(session: UserSession | None = Depends(get_current_session)):
+async def api_battery(
+    session: Annotated[UserSession | None, Depends(get_current_session)] = None,
+):
     """Get battery, thermal zones, CPU frequency, and system uptime."""
     return {
         "battery": await asyncio.to_thread(get_battery_info),

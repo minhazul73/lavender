@@ -50,6 +50,19 @@ class TestAptManager:
         assert pkgs[0]["current_version"] == "3.2.0-1"
 
     @patch("server.services.packages.run_command")
+    def test_get_upgradable_packages_unclosed_and_empty_marker(self, mock_run):
+        lines = "\n".join([
+            "Listing...",
+            "pkg1/jammy 2.0 amd64 [upgradable from:   ]",
+            f"pkg2/jammy 2.0 amd64 [upgradable from:{' ' * 50000}",
+        ])
+        mock_run.return_value = (0, lines, "")
+        pkgs = AptManager().get_upgradable_packages()
+        assert len(pkgs) == 2
+        assert pkgs[0]["current_version"] == ""
+        assert pkgs[1]["current_version"] == ""
+
+    @patch("server.services.packages.run_command")
     def test_get_upgradable_packages_fail(self, mock_run):
         mock_run.return_value = (1, "", "err")
         pkgs = AptManager().get_upgradable_packages()

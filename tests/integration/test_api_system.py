@@ -134,3 +134,32 @@ async def test_kill_process_query_pid_validation_when_body_absent(admin_client):
     assert res_zero.status_code == 400
     assert "positive integer" in res_zero.json()["detail"]
 
+
+@pytest.mark.asyncio
+async def test_system_error_responses(auth_client, admin_client):
+    # Invalid service action -> 400; system service without admin -> 403; failed action -> 500
+    assert (await auth_client.post("/api/system/services/nginx/invalid")).status_code == 400
+    assert (await auth_client.post("/api/system/services/nginx/restart")).status_code == 403
+    with patch("server.api.system.run_sudo_async", return_value=(1, "", "unit not found")):
+        assert (await admin_client.post("/api/system/services/nginx/restart")).status_code == 500
+
+    # Unmount failure -> 500
+    with patch("server.api.system.unmount", return_value={"success": False, "error": "busy"}):
+        assert (await admin_client.post("/api/system/storage/unmount?mount_point=/mnt")).status_code == 500
+
+    # Kill process failure -> 500
+    with patch("server.api.system.run_sudo_async", return_value=(1, "", "no such process")):
+        assert (await admin_client.post("/api/system/processes/kill", json={"pid": 1234})).status_code == 500
+
+
+def test_system_openapi_error_responses_documented():
+    from server.main import app
+
+    paths = app.openapi()["paths"]
+    assert "400" in paths["/api/system/services/{service_name}"]["get"]["responses"]
+    assert "400" in paths["/api/system/services/{service_name}/logs"]["get"]["responses"]
+    assert {"400", "403", "500"} <= set(paths["/api/system/services/{service_name}/{action}"]["post"]["responses"])
+    assert {"400", "403", "500"} <= set(paths["/api/system/services/action"]["post"]["responses"])
+    assert "500" in paths["/api/system/storage/unmount"]["post"]["responses"]
+    assert {"400", "500"} <= set(paths["/api/system/processes/kill"]["post"]["responses"])
+

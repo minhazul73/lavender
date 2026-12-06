@@ -30,6 +30,12 @@ router = APIRouter()
 
 SERVICE_NAME_REGEX = re.compile(r"^[a-zA-Z0-9_@.][a-zA-Z0-9_\-@.]*$")
 
+_INVALID_SERVICE_NAME_DESC = "Invalid service name format"
+_INVALID_SERVICE_ACTION_DESC = "Invalid service name or action"
+_SERVICE_ADMIN_DESC = "Administrative privileges required to modify system services"
+_SERVICE_ACTION_FAILED_DESC = "Service action failed"
+_INVALID_PID_MSG = "PID must be a positive integer"
+
 
 def validate_service_name(name: str) -> str:
     """Validate systemd service/unit name to prevent argument injection."""
@@ -56,8 +62,16 @@ async def api_list_services(
     return {"services": services, "count": len(services)}
 
 
-@router.get("/services/{service_name}", summary="Get service status")
-@router.get("/system/services/{service_name}", include_in_schema=False)
+@router.get(
+    "/services/{service_name}",
+    summary="Get service status",
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
+)
+@router.get(
+    "/system/services/{service_name}",
+    include_in_schema=False,
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
+)
 async def api_service_status(
     service_name: str,
     user: bool = Query(False),
@@ -69,8 +83,16 @@ async def api_service_status(
     return status
 
 
-@router.get("/services/{service_name}/logs", summary="Get service logs")
-@router.get("/system/services/{service_name}/logs", include_in_schema=False)
+@router.get(
+    "/services/{service_name}/logs",
+    summary="Get service logs",
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
+)
+@router.get(
+    "/system/services/{service_name}/logs",
+    include_in_schema=False,
+    responses={400: {"description": _INVALID_SERVICE_NAME_DESC}},
+)
 async def api_service_logs(
     service_name: str,
     lines: int = Query(50, ge=1, le=200),
@@ -83,8 +105,24 @@ async def api_service_logs(
     return {"logs": logs, "service": service_name}
 
 
-@router.post("/services/{service_name}/{action}", summary="Execute action on service")
-@router.post("/system/services/{service_name}/{action}", include_in_schema=False)
+@router.post(
+    "/services/{service_name}/{action}",
+    summary="Execute action on service",
+    responses={
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
+    },
+)
+@router.post(
+    "/system/services/{service_name}/{action}",
+    include_in_schema=False,
+    responses={
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
+    },
+)
 async def api_service_action(
     service_name: str,
     action: str,
@@ -120,8 +158,24 @@ class ServiceActionPayload(BaseModel):
     user: bool = False
 
 
-@router.post("/services/action", summary="Execute action on service via body")
-@router.post("/system/services/action", include_in_schema=False)
+@router.post(
+    "/services/action",
+    summary="Execute action on service via body",
+    responses={
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
+    },
+)
+@router.post(
+    "/system/services/action",
+    include_in_schema=False,
+    responses={
+        400: {"description": _INVALID_SERVICE_ACTION_DESC},
+        403: {"description": _SERVICE_ADMIN_DESC},
+        500: {"description": _SERVICE_ACTION_FAILED_DESC},
+    },
+)
 async def api_service_action_body(
     payload: ServiceActionPayload,
     session: UserSession = Depends(require_session),
@@ -146,8 +200,16 @@ async def api_storage(session: UserSession | None = Depends(get_current_session)
     }
 
 
-@router.post("/storage/unmount", summary="Unmount disk")
-@router.post("/system/storage/unmount", include_in_schema=False)
+@router.post(
+    "/storage/unmount",
+    summary="Unmount disk",
+    responses={500: {"description": "Filesystem unmount failed"}},
+)
+@router.post(
+    "/system/storage/unmount",
+    include_in_schema=False,
+    responses={500: {"description": "Filesystem unmount failed"}},
+)
 async def api_unmount(
     mount_point: str = Query(..., description="Mount point to unmount"),
     session: UserSession = Depends(require_admin),
@@ -181,8 +243,22 @@ class KillProcessRequest(BaseModel):
     pid: int = Field(..., ge=1, description="PID to kill")
 
 
-@router.post("/processes/kill", summary="Kill process by PID")
-@router.post("/system/processes/kill", include_in_schema=False)
+@router.post(
+    "/processes/kill",
+    summary="Kill process by PID",
+    responses={
+        400: {"description": _INVALID_PID_MSG},
+        500: {"description": "Failed to terminate process"},
+    },
+)
+@router.post(
+    "/system/processes/kill",
+    include_in_schema=False,
+    responses={
+        400: {"description": _INVALID_PID_MSG},
+        500: {"description": "Failed to terminate process"},
+    },
+)
 async def api_kill_process(
     payload: KillProcessRequest | None = None,
     # Typed as Any to bypass eager FastAPI 422 validation and preserve 400 contract for invalid query PIDs
@@ -202,7 +278,7 @@ async def api_kill_process(
             if target_pid is None or target_pid < 1:
                 raise ValueError
         except (ValueError, TypeError):
-            raise HTTPException(status_code=400, detail="PID must be a positive integer")
+            raise HTTPException(status_code=400, detail=_INVALID_PID_MSG)
 
     code, out, err = await run_sudo_async(["kill", "-9", str(target_pid)], password=None)
     if code != 0:

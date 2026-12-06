@@ -11,6 +11,7 @@ from server.auth.bridge import run_sudo_async
 from server.auth.deps import require_admin, require_session
 from server.auth.session import UserSession
 from server.core.executor import get_executor
+from server.services.user_groups import update_user_groups
 from server.services.users import (
     add_user_ssh_key,
     build_user_to_groups_map,
@@ -23,12 +24,15 @@ from server.services.users import (
     get_security_posture,
     get_sudoers_info,
     get_system_users,
-    get_user_groups,
     get_user_ssh_keys,
 )
-from server.utils.passwd import parse_all_passwd_users, parse_groups
+from server.utils.passwd import parse_all_passwd_users
 
 router = APIRouter()
+
+_MISSING_TTY_MSG = "Missing TTY name"
+_MODIFY_KEYS_ADMIN_MSG = "Admin privileges required to modify other users' keys"
+_PASSWORD_LENGTH_MSG = "Password must be at least 4 characters"
 
 
 @router.get("", summary="Get users, groups, and access control overview")
@@ -85,8 +89,16 @@ async def api_users(session: UserSession = Depends(require_session)):
     }
 
 
-@router.post("/session/terminate", summary="Terminate active user session")
-@router.post("/users/session/terminate", include_in_schema=False)
+@router.post(
+    "/session/terminate",
+    summary="Terminate active user session",
+    responses={400: {"description": _MISSING_TTY_MSG}},
+)
+@router.post(
+    "/users/session/terminate",
+    include_in_schema=False,
+    responses={400: {"description": _MISSING_TTY_MSG}},
+)
 async def api_terminate_session(
     payload: dict,
     session: UserSession = Depends(require_admin),
@@ -94,7 +106,7 @@ async def api_terminate_session(
     """Terminate an active terminal or SSH session (Admin gated)."""
     tty = payload.get("tty", "").strip()
     if not tty:
-        raise HTTPException(status_code=400, detail="Missing TTY name")
+        raise HTTPException(status_code=400, detail=_MISSING_TTY_MSG)
     clean_tty = os.path.basename(tty)
     code, out, err = await run_sudo_async(["pkill", "-9", "-t", clean_tty])
     if code != 0 and "No such process" in (out + err):
@@ -102,8 +114,16 @@ async def api_terminate_session(
     return {"success": True, "message": f"Session on {clean_tty} terminated"}
 
 
-@router.get("/{username}/ssh-keys", summary="Get user public SSH keys")
-@router.get("/users/{username}/ssh-keys", include_in_schema=False)
+@router.get(
+    "/{username}/ssh-keys",
+    summary="Get user public SSH keys",
+    responses={403: {"description": "Administrative privileges required to view other users' keys"}},
+)
+@router.get(
+    "/users/{username}/ssh-keys",
+    include_in_schema=False,
+    responses={403: {"description": "Administrative privileges required to view other users' keys"}},
+)
 async def api_get_ssh_keys(
     username: str,
     session: UserSession = Depends(require_session),
@@ -115,8 +135,22 @@ async def api_get_ssh_keys(
     return {"username": username, "keys": keys}
 
 
-@router.post("/{username}/ssh-keys", summary="Add public SSH key to user")
-@router.post("/users/{username}/ssh-keys", include_in_schema=False)
+@router.post(
+    "/{username}/ssh-keys",
+    summary="Add public SSH key to user",
+    responses={
+        400: {"description": "Key content is missing or invalid"},
+        403: {"description": _MODIFY_KEYS_ADMIN_MSG},
+    },
+)
+@router.post(
+    "/users/{username}/ssh-keys",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Key content is missing or invalid"},
+        403: {"description": _MODIFY_KEYS_ADMIN_MSG},
+    },
+)
 async def api_add_ssh_key(
     username: str,
     payload: dict,
@@ -124,7 +158,7 @@ async def api_add_ssh_key(
 ):
     """Add a public SSH key to a user's authorized_keys."""
     if session.username != username and not session.is_elevated():
-        raise HTTPException(status_code=403, detail="Admin privileges required to modify other users' keys")
+        raise HTTPException(status_code=403, detail=_MODIFY_KEYS_ADMIN_MSG)
     key = payload.get("key", "").strip()
     if not key:
         raise HTTPException(status_code=400, detail="Key content is required")
@@ -134,8 +168,22 @@ async def api_add_ssh_key(
     return {"success": True, "message": "SSH key added successfully"}
 
 
-@router.delete("/{username}/ssh-keys/{key_index}", summary="Delete public SSH key")
-@router.delete("/users/{username}/ssh-keys/{key_index}", include_in_schema=False)
+@router.delete(
+    "/{username}/ssh-keys/{key_index}",
+    summary="Delete public SSH key",
+    responses={
+        400: {"description": "Failed to delete SSH key"},
+        403: {"description": _MODIFY_KEYS_ADMIN_MSG},
+    },
+)
+@router.delete(
+    "/users/{username}/ssh-keys/{key_index}",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Failed to delete SSH key"},
+        403: {"description": _MODIFY_KEYS_ADMIN_MSG},
+    },
+)
 async def api_delete_ssh_key(
     username: str,
     key_index: int,
@@ -143,15 +191,31 @@ async def api_delete_ssh_key(
 ):
     """Delete a public SSH key by index."""
     if session.username != username and not session.is_elevated():
-        raise HTTPException(status_code=403, detail="Admin privileges required to modify other users' keys")
+        raise HTTPException(status_code=403, detail=_MODIFY_KEYS_ADMIN_MSG)
     success = await asyncio.to_thread(delete_user_ssh_key, username, key_index)
     if not success:
         raise HTTPException(status_code=400, detail="Failed to delete key")
     return {"success": True, "message": "SSH key removed"}
 
 
-@router.post("/{username}/groups", summary="Update secondary groups for user")
-@router.post("/users/{username}/groups", include_in_schema=False)
+@router.post(
+    "/{username}/groups",
+    summary="Update secondary groups for user",
+    responses={
+        400: {"description": "Invalid groups payload"},
+        404: {"description": "User does not exist"},
+        500: {"description": "Failed to update user groups"},
+    },
+)
+@router.post(
+    "/users/{username}/groups",
+    include_in_schema=False,
+    responses={
+        400: {"description": "Invalid groups payload"},
+        404: {"description": "User does not exist"},
+        500: {"description": "Failed to update user groups"},
+    },
+)
 async def api_update_user_groups(
     username: str,
     payload: dict,
@@ -167,51 +231,33 @@ async def api_update_user_groups(
     if not any(u["name"] == username for u in all_users):
         raise HTTPException(status_code=404, detail=f"User '{username}' does not exist")
 
-    # Query system groups so we never pass a non-existent group
-    system_groups = {g["name"] for g in parse_groups()}
-    valid_requested = {g for g in groups if g in system_groups}
-
-    # Preserve unmanaged secondary groups that the user is already in
-    current_user_groups = set(get_user_groups(username))
-    editable_groups = {
-        "wheel", "sudo", "docker", "audio", "video",
-        "netdev", "plugdev", "dialout", "input", "camera", "disk", "kvm"
-    }
-    unmanaged_groups = {g for g in current_user_groups if g not in editable_groups and g in system_groups}
-
-    final_groups = sorted(list(unmanaged_groups | valid_requested))
-    groups_arg = ",".join(final_groups)
-
-    # 1. Try standard usermod -G
-    code, out, err = await run_sudo_async(["usermod", "-G", groups_arg, username])
-    if code != 0:
-        # Fallback for Alpine / BusyBox: addgroup and delgroup
-        to_add = valid_requested - current_user_groups
-        to_remove = (current_user_groups & editable_groups) - valid_requested
-        err_messages = []
-
-        for g in to_add:
-            c, o, e = await run_sudo_async(["addgroup", username, g])
-            if c != 0:
-                c2, o2, e2 = await run_sudo_async(["gpasswd", "-a", username, g])
-                if c2 != 0:
-                    err_messages.append(f"add to {g}: {e or e2}")
-
-        for g in to_remove:
-            c, o, e = await run_sudo_async(["delgroup", username, g])
-            if c != 0:
-                c2, o2, e2 = await run_sudo_async(["gpasswd", "-d", username, g])
-                if c2 != 0:
-                    err_messages.append(f"remove from {g}: {e or e2}")
-
-        if err_messages:
-            raise HTTPException(status_code=500, detail=f"Failed to update groups: {'; '.join(err_messages)}")
+    final_groups, err_messages = await update_user_groups(
+        username, groups, run_sudo=run_sudo_async
+    )
+    if err_messages:
+        raise HTTPException(status_code=500, detail=f"Failed to update groups: {'; '.join(err_messages)}")
 
     return {"success": True, "message": f"Updated groups for {username}", "groups": final_groups}
 
 
-@router.post("/{username}/password", summary="Change user password")
-@router.post("/users/{username}/password", include_in_schema=False)
+@router.post(
+    "/{username}/password",
+    summary="Change user password",
+    responses={
+        400: {"description": _PASSWORD_LENGTH_MSG},
+        403: {"description": "Administrative privileges required"},
+        500: {"description": "Failed to change password"},
+    },
+)
+@router.post(
+    "/users/{username}/password",
+    include_in_schema=False,
+    responses={
+        400: {"description": _PASSWORD_LENGTH_MSG},
+        403: {"description": "Administrative privileges required"},
+        500: {"description": "Failed to change password"},
+    },
+)
 async def api_change_password(
     username: str,
     payload: dict,
@@ -222,7 +268,7 @@ async def api_change_password(
         raise HTTPException(status_code=403, detail="Admin privileges required")
     new_pass = payload.get("new_password", "").strip()
     if not new_pass or len(new_pass) < 4:
-        raise HTTPException(status_code=400, detail="Password must be at least 4 characters")
+        raise HTTPException(status_code=400, detail=_PASSWORD_LENGTH_MSG)
 
     # Update password via chpasswd using executor run_with_stdin
     executor = get_executor()

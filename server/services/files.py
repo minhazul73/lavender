@@ -346,7 +346,7 @@ def read_file_preview(path: str, max_bytes: int = 2 * 1024 * 1024, is_admin: boo
                 raw_bytes = f.read(max_bytes + 1)
         except PermissionError:
             if is_admin:
-                code, stdout, stderr = run_sudo_command(["head", "-c", str(max_bytes + 1), canonical_path])
+                code, stdout, _ = run_sudo_command(["head", "-c", str(max_bytes + 1), canonical_path])
                 if code == 0:
                     raw_bytes = stdout.encode("utf-8", errors="replace")
                 else:

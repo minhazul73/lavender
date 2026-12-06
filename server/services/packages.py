@@ -3,12 +3,22 @@ Distro-Agnostic Package Management Service.
 Supports Alpine/postmarketOS (apk), Debian/Ubuntu/Linux Mint (apt/dpkg),
 Arch Linux/Manjaro (pacman), and Fedora/RHEL (dnf/rpm).
 """
-import re
 import shutil
 import time
 from typing import Any
 
 from server.utils.subprocess import run_command, run_sudo_command
+
+
+def _extract_upgradable_from(line: str) -> str:
+    """Extract the installed version from an '[upgradable from: <ver>]' marker."""
+    _, sep, after = line.partition("[upgradable from:")
+    if not sep:
+        return ""
+    ver, closing, _ = after.partition("]")
+    if not closing:
+        return ""
+    return ver.strip()
 
 # In-memory cache for installed packages list (reduces CPU/disk load on host)
 _PACKAGES_CACHE: dict = {
@@ -68,9 +78,9 @@ class ApkManager(BasePackageManager):
         return bool(shutil.which("apk"))
 
     def get_installed_packages(self) -> list[dict[str, Any]]:
-        code, out, err = run_command(["apk", "info", "-v"], timeout=20)
+        code, out, _ = run_command(["apk", "info", "-v"], timeout=20)
         if code != 0:
-            code, out, err = run_command(["apk", "info"], timeout=15)
+            code, out, _ = run_command(["apk", "info"], timeout=15)
             if code != 0:
                 return []
 
@@ -104,7 +114,7 @@ class ApkManager(BasePackageManager):
         return packages
 
     def get_installed_count(self) -> int:
-        code, out, err = run_command(["apk", "info"], timeout=15)
+        code, out, _ = run_command(["apk", "info"], timeout=15)
         if code == 0:
             lines = [line for line in out.splitlines() if line.strip()]
             return len(lines)
@@ -137,10 +147,9 @@ class ApkManager(BasePackageManager):
                 else:
                     pkg_info["name_clean"] = parts[0]
 
-                if "[upgradable from:" in line:
-                    m = re.search(r"\[upgradable from:\s*([^\]]+)\]", line)
-                    if m:
-                        pkg_info["current_version"] = m.group(1).strip()
+                current_ver = _extract_upgradable_from(line)
+                if current_ver:
+                    pkg_info["current_version"] = current_ver
 
                 packages.append(pkg_info)
         return packages
@@ -194,7 +203,7 @@ class AptManager(BasePackageManager):
 
     def get_installed_packages(self) -> list[dict[str, Any]]:
         # dpkg-query is extraordinarily fast (~15ms)
-        code, out, err = run_command(
+        code, out, _ = run_command(
             ["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Architecture}\n"],
             timeout=20,
         )
@@ -221,7 +230,7 @@ class AptManager(BasePackageManager):
         return packages
 
     def get_installed_count(self) -> int:
-        code, out, err = run_command(["dpkg-query", "-W", "-f=${Package}\n"], timeout=15)
+        code, out, _ = run_command(["dpkg-query", "-W", "-f=${Package}\n"], timeout=15)
         if code == 0:
             lines = [line for line in out.splitlines() if line.strip()]
             return len(lines)
@@ -244,10 +253,7 @@ class AptManager(BasePackageManager):
                 new_ver = parts[1]
                 arch = parts[2] if len(parts) > 2 and not parts[2].startswith("[") else ""
 
-                current_ver = ""
-                m = re.search(r"\[upgradable from:\s*([^\]]+)\]", line)
-                if m:
-                    current_ver = m.group(1).strip()
+                current_ver = _extract_upgradable_from(line)
 
                 packages.append({
                     "name": name_part,
@@ -357,7 +363,7 @@ class PacmanManager(BasePackageManager):
         return bool(shutil.which("pacman"))
 
     def get_installed_packages(self) -> list[dict[str, Any]]:
-        code, out, err = run_command(["pacman", "-Q"], timeout=20)
+        code, out, _ = run_command(["pacman", "-Q"], timeout=20)
         if code != 0:
             return []
 
@@ -373,7 +379,7 @@ class PacmanManager(BasePackageManager):
         return packages
 
     def get_installed_count(self) -> int:
-        code, out, err = run_command(["pacman", "-Q"], timeout=15)
+        code, out, _ = run_command(["pacman", "-Q"], timeout=15)
         if code == 0:
             return len([line for line in out.splitlines() if line.strip()])
         return 0
@@ -382,7 +388,7 @@ class PacmanManager(BasePackageManager):
         # Use checkupdates if installed (safer than pacman -Sy)
         chk = shutil.which("checkupdates")
         cmd = [chk] if chk else ["pacman", "-Qu"]
-        code, out, err = run_command(cmd, timeout=25)
+        code, out, _ = run_command(cmd, timeout=25)
         if code != 0 and code != 1:  # checkupdates exits 1 if no updates
             return []
 
@@ -460,7 +466,7 @@ class DnfManager(BasePackageManager):
         return bool(shutil.which("dnf") or shutil.which("rpm"))
 
     def get_installed_packages(self) -> list[dict[str, Any]]:
-        code, out, err = run_command(
+        code, out, _ = run_command(
             ["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{ARCH}\n"],
             timeout=20,
         )
@@ -482,13 +488,13 @@ class DnfManager(BasePackageManager):
         return packages
 
     def get_installed_count(self) -> int:
-        code, out, err = run_command(["rpm", "-qa"], timeout=15)
+        code, out, _ = run_command(["rpm", "-qa"], timeout=15)
         if code == 0:
             return len([line for line in out.splitlines() if line.strip()])
         return 0
 
     def get_upgradable_packages(self) -> list[dict[str, Any]]:
-        code, out, err = run_command(["dnf", "check-update", "-q"], timeout=25)
+        code, out, _ = run_command(["dnf", "check-update", "-q"], timeout=25)
         # dnf check-update returns 100 if updates are available, 0 if none
         if code not in (0, 100):
             return []
