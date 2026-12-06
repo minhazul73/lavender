@@ -243,7 +243,7 @@ async def api_update_user_groups(
     groups_arg = ",".join(final_groups)
 
     # 1. Try standard usermod -G
-    code, out, err = await run_sudo_async(["usermod", "-G", groups_arg, username])
+    code, _, _ = await run_sudo_async(["usermod", "-G", groups_arg, username])
     if code != 0:
         # Fallback for Alpine / BusyBox: addgroup and delgroup
         to_add = valid_requested - current_user_groups
@@ -251,16 +251,16 @@ async def api_update_user_groups(
         err_messages = []
 
         for g in to_add:
-            c, o, e = await run_sudo_async(["addgroup", username, g])
+            c, _, e = await run_sudo_async(["addgroup", username, g])
             if c != 0:
-                c2, o2, e2 = await run_sudo_async(["gpasswd", "-a", username, g])
+                c2, _, e2 = await run_sudo_async(["gpasswd", "-a", username, g])
                 if c2 != 0:
                     err_messages.append(f"add to {g}: {e or e2}")
 
         for g in to_remove:
-            c, o, e = await run_sudo_async(["delgroup", username, g])
+            c, _, e = await run_sudo_async(["delgroup", username, g])
             if c != 0:
-                c2, o2, e2 = await run_sudo_async(["gpasswd", "-d", username, g])
+                c2, _, e2 = await run_sudo_async(["gpasswd", "-d", username, g])
                 if c2 != 0:
                     err_messages.append(f"remove from {g}: {e or e2}")
 

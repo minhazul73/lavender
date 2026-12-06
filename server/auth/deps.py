@@ -72,7 +72,7 @@ async def require_admin(
     admin_pwd = request.headers.get("X-Admin-Password")
     if admin_pwd:
         from server.auth.bridge import verify_sudo_password
-        valid, err = await verify_sudo_password(admin_pwd)
+        valid, _ = await verify_sudo_password(admin_pwd)
         if valid:
             session.elevate()
             return session

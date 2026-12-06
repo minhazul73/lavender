@@ -173,7 +173,7 @@ async def api_elevate(
     if not password:
         raise HTTPException(status_code=400, detail="Password is required")
 
-    valid, err = await verify_sudo_password(password)
+    valid, _ = await verify_sudo_password(password)
     if not valid:
         logger.warning("Administrative elevation failed for user %s", session.username)
         raise HTTPException(

@@ -19,7 +19,7 @@ def list_services(user_only: bool = False, system_only: bool = False) -> list[di
 
     if not system_only:
         # User services
-        code, out, err = run_command(["systemctl", "--user", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
+        code, out, _ = run_command(["systemctl", "--user", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
         if code == 0:
             for line in out.split("\n"):
                 line = line.lstrip("●* ").strip()
@@ -41,10 +41,10 @@ def list_services(user_only: bool = False, system_only: bool = False) -> list[di
 
     if not user_only:
         # System services — may need sudo for full list
-        code, out, err = run_command(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
+        code, out, _ = run_command(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
         if code != 0:
             # Try with sudo
-            code, out, err = run_sudo_command(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
+            code, out, _ = run_sudo_command(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
         if code == 0:
             for line in out.split("\n"):
                 line = line.lstrip("●* ").strip()
@@ -70,11 +70,11 @@ def list_services(user_only: bool = False, system_only: bool = False) -> list[di
 def get_service_status(service_name: str, user: bool = False) -> dict:
     """Get detailed status for a single service."""
     cmd = ["systemctl", "--user", "status", service_name, "--no-pager"] if user else ["systemctl", "status", service_name, "--no-pager"]
-    code, out, err = run_command(cmd, timeout=15)
+    _, out, err = run_command(cmd, timeout=15)
 
     # Try with sudo for system services only if direct failed completely (no output returned)
     if not out.strip() and not user:
-        sudo_code, sudo_out, sudo_err = run_sudo_command(cmd, timeout=15)
+        _, sudo_out, sudo_err = run_sudo_command(cmd, timeout=15)
         if sudo_out.strip():
             out, err = sudo_out, sudo_err
 
@@ -188,7 +188,7 @@ def get_all_units() -> list[dict]:
     """Get all systemd units (not just active) for the full list."""
     # User units
     units = []
-    code, out, err = run_command(["systemctl", "--user", "list-units", "--all", "--no-pager", "--no-legend"], timeout=15)
+    code, out, _ = run_command(["systemctl", "--user", "list-units", "--all", "--no-pager", "--no-legend"], timeout=15)
     if code == 0:
         for line in out.split("\n"):
             line = line.lstrip("●* ").strip()
@@ -205,7 +205,7 @@ def get_all_units() -> list[dict]:
                 })
 
     # System units
-    code, out, err = run_sudo_command(["systemctl", "list-units", "--all", "--no-pager", "--no-legend"], timeout=15)
+    code, out, _ = run_sudo_command(["systemctl", "list-units", "--all", "--no-pager", "--no-legend"], timeout=15)
     if code == 0:
         for line in out.split("\n"):
             line = line.lstrip("●* ").strip()
@@ -226,7 +226,7 @@ def get_all_units() -> list[dict]:
 
 def get_recent_logs(lines: int = 20) -> list[dict]:
     """Get recent system journal entries as structured data."""
-    code, out, err = run_command(
+    code, out, _ = run_command(
         ["journalctl", "-n", str(lines), "--no-pager", "--output=json"],
         timeout=10,
     )

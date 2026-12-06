@@ -51,7 +51,7 @@ def suspend() -> dict:
 
 def get_scheduled_shutdown() -> dict:
     """Check if there is a pending scheduled shutdown or reboot."""
-    code, out, err = run_command(["shutdown", "--show"], timeout=5)
+    code, out, _ = run_command(["shutdown", "--show"], timeout=5)
     if code == 0 and out.strip():
         return {"scheduled": True, "details": out.strip()}
     return {"scheduled": False, "details": None}
