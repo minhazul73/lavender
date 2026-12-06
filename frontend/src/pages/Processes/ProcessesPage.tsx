@@ -259,7 +259,7 @@ export const ProcessesPage: React.FC = () => {
               </div>
             </div>
             <span className="badge user" style={{ fontSize: '11px', textTransform: 'none' }}>
-              {memPercent ? `${memPercent.toFixed(1)}%` : '—'}
+              {parsedMem?.percent != null ? `${memPercent.toFixed(1)}%` : '—'}
             </span>
           </div>
           <div>
@@ -273,7 +273,7 @@ export const ProcessesPage: React.FC = () => {
               <span style={{ color: 'var(--text-secondary)' }}>
                 Used: <strong style={{ color: 'var(--text-primary)' }}>{parsedMem?.used || '—'}</strong>
               </span>
-              <span style={{ color: 'var(--text-muted)' }}>Free: {parsedMem?.free || '—'}</span>
+              <span style={{ color: 'var(--text-muted)' }}>Avail: {parsedMem?.available || parsedMem?.free || '—'}</span>
               <span style={{ color: 'var(--text-muted)' }}>
                 Swap: {parsedMem?.swap_used ? `${parsedMem.swap_used} / ${parsedMem.swap_total || '0'}` : parsedMem?.swap_total || '0'}
               </span>
