@@ -7,7 +7,7 @@ import secrets
 import time
 from dataclasses import dataclass, field
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeSerializer
+from itsdangerous import BadSignature, URLSafeSerializer
 
 from server.core.config import (
     ADMIN_ELEVATION_TIMEOUT_MINUTES,
@@ -110,7 +110,7 @@ class SessionStore:
         try:
             data = self._serializer.loads(token)
             return data.get("sid")
-        except (BadSignature, SignatureExpired, Exception):
+        except (BadSignature, TypeError, AttributeError):
             return None
 
     async def create(
@@ -188,7 +188,7 @@ class SessionStore:
         removed: list[tuple[str, str]] = []
         async with self._lock:
             expired_ids = [
-                sid for sid, s in list(self._sessions.items())
+                sid for sid, s in self._sessions.items()
                 if (now - s.last_used > max_idle_seconds)
             ]
             for sid in expired_ids:

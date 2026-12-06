@@ -163,3 +163,26 @@ async def test_periodic_session_cleanup_logs_exceptions():
         mock_log_exception.assert_called_once()
         assert "periodic session cleanup" in mock_log_exception.call_args[0][0]
 
+
+@pytest.mark.asyncio
+async def test_verify_token_rejects_invalid_and_non_dict_tokens():
+    store = SessionStore()
+    assert store.verify_token("tampered.token") is None
+    assert store.verify_token("") is None
+    assert store.verify_token(None) is None  # type: ignore[arg-type]
+
+    non_dict_token = store._serializer.dumps(["not", "a", "dict"])
+    assert store.verify_token(non_dict_token) is None
+
+
+@pytest.mark.asyncio
+async def test_session_cleanup_idle_keeps_active_sessions():
+    store = SessionStore()
+    active = await store.create("active_user", {"uid": 1003, "gid": 1003})
+    expired = await store.create("expired_user", {"uid": 1004, "gid": 1004})
+    expired.last_used = time.time() - 4000
+
+    await store.cleanup_idle()
+    assert active.session_id in store._sessions
+    assert expired.session_id not in store._sessions
+
