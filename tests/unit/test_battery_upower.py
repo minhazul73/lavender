@@ -1,5 +1,4 @@
 """Unit tests for battery_upower parsing utilities."""
-import pytest
 
 from server.services.collectors.battery_upower import (
     parse_upower_float,
@@ -30,6 +29,72 @@ def test_parse_upower_float_invalid_input():
     """Test that parse_upower_float returns None for invalid input."""
     assert parse_upower_float("invalid", ("%",)) is None
     assert parse_upower_float("no digits", ("%",)) is None
+    assert parse_upower_float("", ("%",)) is None
+    assert parse_upower_float("   ", ("%",)) is None
+    assert parse_upower_float("-", ("%",)) is None
+
+
+def test_parse_upower_float_negative():
+    """Test negative number parsing."""
+    assert parse_upower_float("-5%", ("%",)) == -5.0
+
+
+def test_parse_upower_float_multiple_replacements():
+    """Test that unit suffixes are removed even if they appear multiple times."""
+    assert parse_upower_float("5.0 Wh Wh Wh", ("Wh", "W")) == 5.0
+
+
+def test_parse_upower_line_capacity_field():
+    """Test parsing capacity field (should round to 1 decimal place)."""
+    raw_line = "capacity: 85.6%"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["capacity"] == 85.6
+
+
+def test_parse_upower_line_capacity_round():
+    """Test that capacity values are properly rounded to 1 decimal place."""
+    raw_line = "capacity: 85.75%"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["capacity"] == 85.8
+
+
+def test_parse_upower_line_has_history():
+    """Test parsing has_history field."""
+    raw_line = "has history: yes"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["has_history"] is True
+
+    raw_line = "has history: no"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["has_history"] is False
+
+
+def test_parse_upower_line_temperature_full():
+    """Test temperature parsing with various formats."""
+    raw_line = "temperature: 37.5 degrees C"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["temperature"] == 37.5
+
+
+def test_parse_upower_line_voltage_normally():
+    """Test voltage parsing."""
+    raw_line = "voltage: 3.85 V"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["voltage"] == 3.85
+
+
+def test_parse_upower_line_energy_rate():
+    """Test energy rate parsing."""
+    raw_line = "energy-rate: 4.2 W"
+    result = {}
+    parse_upower_line(raw_line, result)
+    assert result["energy_rate"] == 4.2
 
 
 def test_parse_upower_line_unknown_field():
