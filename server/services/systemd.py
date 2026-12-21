@@ -226,8 +226,9 @@ def get_all_units() -> list[dict]:
 
 def get_recent_logs(lines: int = 20) -> list[dict]:
     """Get recent system journal entries as structured data."""
+    # Use --all to ensure we get oversized fields (previews)
     code, out, _ = run_command(
-        ["journalctl", "-n", str(lines), "--no-pager", "--output=json"],
+        ["journalctl", "-n", str(lines), "--no-pager", "--output=json", "--all"],
         timeout=10,
     )
     if code != 0:
@@ -260,14 +261,36 @@ def get_recent_logs(lines: int = 20) -> list[dict]:
         else:
             timestamp = entry.get("SYSLOG_TIMESTAMP", "")
 
-        message = entry.get("MESSAGE", "").strip()
-        if isinstance(message, list):
-            message = " ".join(str(m) for m in message)
+        message = entry.get("MESSAGE")
+        if message is None:
+            message = ""
+        elif isinstance(message, list):
+            # Distinguish arrays of unsigned byte values from arrays of repeated message fields
+            if message and all(isinstance(m, int) for m in message):
+                # Unsigned byte values: decode using explicit error policy
+                try:
+                    message = bytes(m % 256 for m in message).decode("utf-8", "replace")
+                except Exception:
+                    message = " ".join(str(m) for m in message)
+            else:
+                # Repeated message fields: preserve existing joining behavior
+                message = " ".join(str(m) for m in message)
+        else:
+            message = str(message)
+
+        message = message.strip()
         if len(message) > 200:
             message = message[:200] + "…"
 
-        # Determine severity
-        priority = int(entry.get("PRIORITY", 6))
+        # Determine severity safely
+        try:
+            p = entry.get("PRIORITY", 6)
+            if isinstance(p, list):
+                p = p[0] if p else 6
+            priority = int(p)
+        except (ValueError, TypeError):
+            priority = 6
+
         level = "info"
         if priority <= 2:
             level = "error"

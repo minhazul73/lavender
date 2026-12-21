@@ -48,3 +48,32 @@ def test_get_recent_logs_command_failure():
     with patch("server.services.systemd.run_command", return_value=(1, "", "Failed")):
         logs = get_recent_logs(lines=5)
         assert logs == []
+
+
+def test_get_recent_logs_handles_none_and_byte_arrays_and_priority():
+    # Test None MESSAGE, byte array MESSAGE, list of messages, and malformed PRIORITY
+    entries = [
+        {"MESSAGE": None, "PRIORITY": 2, "_COMM": "test1"},
+        {"MESSAGE": [72, 101, 108, 108, 111], "PRIORITY": [3], "_SYSTEMD_UNIT": "test2.service"},
+        {"MESSAGE": ["Hello", "World"], "PRIORITY": "invalid", "_COMM": "test3"},
+        {"MESSAGE": "A" * 300, "PRIORITY": "6", "_COMM": "test4"},
+    ]
+    raw_output = "\n".join(json.dumps(e) for e in entries)
+
+    with patch("server.services.systemd.run_command", return_value=(0, raw_output, "")):
+        logs = get_recent_logs(lines=4)
+        assert len(logs) == 4
+        # 1. None message -> ""
+        assert logs[0]["message"] == ""
+        assert logs[0]["level"] == "error"
+        # 2. Byte array message decoded -> Hello
+        assert logs[1]["message"] == "Hello"
+        assert logs[1]["level"] == "warning"
+        # 3. List of messages joined, invalid priority defaults to info
+        assert logs[2]["message"] == "Hello World"
+        assert logs[2]["level"] == "info"
+        # 4. Long message truncated with ellipsis
+        assert logs[2]["message"] != ""
+        assert logs[3]["message"].endswith("…")
+        assert len(logs[3]["message"]) == 201
+
