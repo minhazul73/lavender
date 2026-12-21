@@ -260,9 +260,10 @@ def get_recent_logs(lines: int = 20) -> list[dict]:
         else:
             timestamp = entry.get("SYSLOG_TIMESTAMP", "")
 
-        message = entry.get("MESSAGE", "").strip()
+        message = entry.get("MESSAGE", "") or ""
         if isinstance(message, list):
             message = " ".join(str(m) for m in message)
+        message = str(message).strip()
         if len(message) > 200:
             message = message[:200] + "…"
 
