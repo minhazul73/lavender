@@ -29,7 +29,14 @@ export function formatServiceLogsBody(loading: boolean, logs: string[]): string 
 export function formatLogEntry(item: unknown): string {
   if (typeof item === 'object' && item !== null) {
     const msg = (item as Record<string, unknown>).message;
-    return msg ? String(msg) : JSON.stringify(item);
+    if (typeof msg === 'string' && msg.length > 0) return msg;
+    if (
+      (typeof msg === 'number' || typeof msg === 'boolean' || typeof msg === 'bigint') &&
+      Boolean(msg)
+    ) {
+      return String(msg);
+    }
+    return JSON.stringify(item);
   }
   return String(item);
 }

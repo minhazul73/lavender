@@ -55,6 +55,9 @@ describe('service utils', () => {
 
   it('formats log entries safely', () => {
     expect(formatLogEntry({ message: 'Started' })).toBe('Started');
+    expect(formatLogEntry({ message: 42 })).toBe('42');
+    expect(formatLogEntry({ message: { nested: true } })).toBe('{"message":{"nested":true}}');
+    expect(formatLogEntry({ message: '' })).toBe('{"message":""}');
     expect(formatLogEntry({ code: 42 })).toBe('{"code":42}');
     expect(formatLogEntry('plain text')).toBe('plain text');
   });
