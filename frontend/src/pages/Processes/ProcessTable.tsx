@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronDown, ArrowUpDown } from 'lucide-react';
 import type { ProcessItem } from '../../api/types/processes';
 import { formatMemKb } from '../../utils/formatters';
+import { getMetricTierClass } from '../../utils/processes';
 import { ProcessDetailDrawer, parseCommand } from './ProcessDetailDrawer';
 
 export interface ProcessTableProps {
@@ -64,20 +65,26 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
         </tr>
       </thead>
       <tbody>
-        {loading ? (
-          <tr>
-            <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-              Loading process table…
-            </td>
-          </tr>
-        ) : processes.length === 0 ? (
-          <tr>
-            <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-              No matching processes found.
-            </td>
-          </tr>
-        ) : (
-          processes.map((p) => {
+        {(() => {
+          if (loading) {
+            return (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                  Loading process table…
+                </td>
+              </tr>
+            );
+          }
+          if (processes.length === 0) {
+            return (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                  No matching processes found.
+                </td>
+              </tr>
+            );
+          }
+          return processes.map((p) => {
             // CPU display
             let cpuDisplay = '0.0%';
             if (p.cpu > 0) {
@@ -90,7 +97,7 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
 
             // Memory display
             const memFormatted = formatMemKb(p.mem);
-            const memPct = p.mem_pct != null ? p.mem_pct : undefined;
+            const memPct = p.mem_pct ?? undefined;
             const isHighMem = (memPct && memPct > 15) || p.mem > 500000;
             const isWarnMem = (memPct && memPct > 7) || p.mem > 150000;
 
@@ -143,7 +150,7 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
                   </td>
                   <td className="proc-col-cpu">
                     <span
-                      className={`font-mono proc-metric-val ${isHighCpu ? 'crit' : isWarnCpu ? 'warn' : ''}`}
+                      className={`font-mono proc-metric-val ${getMetricTierClass(isHighCpu, isWarnCpu)}`}
                     >
                       <span className="proc-metric-label">CPU: </span>
                       {cpuDisplay}
@@ -152,7 +159,7 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
                   <td className="proc-col-mem">
                     <div className="proc-mem-group">
                       <span
-                        className={`font-mono proc-metric-val ${isHighMem ? 'crit' : isWarnMem ? 'warn' : ''}`}
+                        className={`font-mono proc-metric-val ${getMetricTierClass(Boolean(isHighMem), Boolean(isWarnMem))}`}
                       >
                         <span className="proc-metric-label">MEM: </span>
                         {memFormatted}
@@ -226,8 +233,8 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
                 )}
               </React.Fragment>
             );
-          })
-        )}
+          });
+        })()}
       </tbody>
     </table>
   );

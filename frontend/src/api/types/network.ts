@@ -149,3 +149,9 @@ export interface DnsQueryResponse {
   error?: string;
 }
 
+export interface HealthCheckState {
+  status: 'untested' | 'testing' | 'success' | 'error';
+  badge: string;
+  message: string;
+}
+

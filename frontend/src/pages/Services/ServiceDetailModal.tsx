@@ -2,25 +2,12 @@ import React, { useState } from 'react';
 import {
   Server, Activity, Cpu, Layers, RotateCw, Square, Play, FileText, Copy, Check
 } from 'lucide-react';
-
-export interface ServiceDetailData {
-  name: string;
-  user: boolean;
-  output: string;
-  error?: string;
-  active: boolean;
-  active_state: string;
-  sub_state: string;
-  description: string;
-  unit_file_state: string;
-  since: string;
-  tasks: string;
-  main_pid: number | null;
-  process_name: string;
-  memory: string;
-  cpu: string;
-  docs: string;
-}
+import type { ServiceDetailData } from '../../api/types/services';
+import {
+  getServiceSinceLabel,
+  getServiceStateLabel,
+  getServiceStateTone,
+} from '../../utils/services';
 
 export interface ServiceDetailModalProps {
   service: { name: string; isUser: boolean };
@@ -98,11 +85,23 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="svc-modal-scroll">
-          {loading ? (
-            <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Inspecting <strong>{service.name}</strong>…
-            </div>
-          ) : detail ? (
+          {(() => {
+            if (loading) {
+              return (
+                <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Inspecting <strong>{service.name}</strong>…
+                </div>
+              );
+            }
+            if (!detail) {
+              return (
+                <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Failed to load service details.
+                </div>
+              );
+            }
+            const stateTone = getServiceStateTone(detail);
+            return (
             <>
               {/* 4 Metrics Grid */}
               <div className="svc-metrics-grid">
@@ -113,18 +112,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
                     <Activity size={14} className="svc-metric-icon" />
                   </div>
                   <div className="svc-metric-val">
-                    <span className={`svc-state-pill ${detail.active ? 'active' : detail.active_state === 'failed' ? 'failed' : 'inactive'}`}>
-                      <span className={`svc-dot ${detail.active ? 'active' : detail.active_state === 'failed' ? 'failed' : 'inactive'}`} />
-                      {detail.active_state
-                        ? detail.active_state.charAt(0).toUpperCase() + detail.active_state.slice(1)
-                        : detail.active ? 'Active' : 'Inactive'}
+                    <span className={`svc-state-pill ${stateTone}`}>
+                      <span className={`svc-dot ${stateTone}`} />
+                      {getServiceStateLabel(detail)}
                     </span>
                   </div>
-                  <div className="svc-metric-sub">
-                    {detail.since
-                      ? detail.since.split(';')[1]?.trim() || detail.since
-                      : detail.active ? 'Operational' : 'Not running'}
-                  </div>
+                  <div className="svc-metric-sub">{getServiceSinceLabel(detail)}</div>
                 </div>
 
                 {/* Main PID Card */}
@@ -195,11 +188,8 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
                 </div>
               </div>
             </>
-          ) : (
-            <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Failed to load service details.
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Modal Footer */}

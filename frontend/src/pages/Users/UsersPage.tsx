@@ -112,7 +112,7 @@ export const UsersPage: React.FC = () => {
       const res = await api.get<{ username: string; keys: Array<SshKeyItem | string> }>(
         `/api/users/${encodeURIComponent(username)}/ssh-keys`
       );
-      setSshKeys(res.keys || []);
+      setSshKeys(res.keys ?? []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : `Failed to load SSH keys for ${username}`;
       addToast(msg, 'error');
@@ -129,10 +129,10 @@ export const UsersPage: React.FC = () => {
   }, [selectedSshUser, loadUserSshKeys]);
 
   // Normalized datasets
-  const humanUsers: UserItem[] = useMemo(() => data?.human_users || [], [data]);
-  const systemUsers: UserItem[] = useMemo(() => data?.system_users || [], [data]);
-  const activeSessions: UserSessionItem[] = useMemo(() => data?.active_sessions || [], [data]);
-  const loginHistory: LoginHistoryItem[] = useMemo(() => data?.login_history || [], [data]);
+  const humanUsers: UserItem[] = useMemo(() => data?.human_users ?? [], [data]);
+  const systemUsers: UserItem[] = useMemo(() => data?.system_users ?? [], [data]);
+  const activeSessions: UserSessionItem[] = useMemo(() => data?.active_sessions ?? [], [data]);
+  const loginHistory: LoginHistoryItem[] = useMemo(() => data?.login_history ?? [], [data]);
 
   // Normalize groups_categorized
   const categorizedGroups: GroupCategoryItem[] = useMemo(() => {
@@ -144,7 +144,7 @@ export const UsersPage: React.FC = () => {
     const record = data.groups_categorized as Record<string, string[]>;
     const items: GroupCategoryItem[] = [];
     Object.entries(record).forEach(([category, groupList]) => {
-      (groupList || []).forEach((gName, idx) => {
+      (groupList ?? []).forEach((gName, idx) => {
         items.push({
           name: gName,
           gid: 1000 + idx,
@@ -186,7 +186,7 @@ export const UsersPage: React.FC = () => {
       result = result.filter((g) => {
         const nameMatch = g.name.toLowerCase().includes(q);
         const descMatch = (g.description || '').toLowerCase().includes(q);
-        const memberMatch = (g.members || []).some((m) => m.toLowerCase().includes(q));
+        const memberMatch = (g.members ?? []).some((m) => m.toLowerCase().includes(q));
         return nameMatch || descMatch || memberMatch;
       });
     }
@@ -210,7 +210,7 @@ export const UsersPage: React.FC = () => {
 
   // Top metric values
   const primaryHumanUser = humanUsers[0];
-  const totalSshKeys = data?.metrics?.total_ssh_keys ?? humanUsers.reduce((acc, u) => acc + (u.ssh_keys_count || 0), 0);
+  const totalSshKeys = data?.metrics?.total_ssh_keys ?? humanUsers.reduce((acc, u) => acc + (u.ssh_keys_count ?? 0), 0);
   const elevationEngine = data?.security?.elevation_engine || 'sudo';
   const sshdActive = data?.security?.sshd_active ?? true;
 
@@ -310,7 +310,7 @@ export const UsersPage: React.FC = () => {
   // Open Edit Groups Modal
   const handleOpenEditGroups = (user: UserItem) => {
     setSelectedEditUser(user);
-    setSelectedGroupNames([...(user.groups || [])]);
+    setSelectedGroupNames([...(user.groups ?? [])]);
   };
 
   // Toggle group selection

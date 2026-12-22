@@ -82,47 +82,55 @@ export const UserChip: React.FC = () => {
         </span>
 
         {/* Elevation status */}
-        {isElevated ? (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <span
-              className="badge badge-success"
-              id="admin-badge"
-              title="Administrative privileges active"
-              style={{ fontSize: '0.72rem', padding: '2px 8px' }}
-            >
-              <ShieldCheck size={12} /> Admin
-            </span>
-            {session.username !== 'root' && session.uid !== 0 && (
+        {(() => {
+          if (isElevated) {
+            return (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <span
+                  className="badge badge-success"
+                  id="admin-badge"
+                  title="Administrative privileges active"
+                  style={{ fontSize: '0.72rem', padding: '2px 8px' }}
+                >
+                  <ShieldCheck size={12} /> Admin
+                </span>
+                {session.username !== 'root' && session.uid !== 0 && (
+                  <button
+                    type="button"
+                    onClick={dropElevation}
+                    className="btn btn-xs btn-ghost"
+                    title="Turn off administrative access"
+                    style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}
+                  >
+                    Turn off
+                  </button>
+                )}
+              </div>
+            );
+          }
+          if (session.can_elevate) {
+            return (
               <button
                 type="button"
-                onClick={dropElevation}
-                className="btn btn-xs btn-ghost"
-                title="Turn off administrative access"
-                style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}
+                onClick={() => openElevationModal()}
+                className="btn btn-xs btn-secondary"
+                id="btn-elevate"
+                title={`Turn on administrative access for ${session.username}`}
+                style={{
+                  padding: '2px 8px',
+                  fontSize: '0.72rem',
+                  borderRadius: 'var(--radius-full)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                }}
               >
-                Turn off
+                <Lock size={11} /> Turn on
               </button>
-            )}
-          </div>
-        ) : session.can_elevate ? (
-          <button
-            type="button"
-            onClick={() => openElevationModal()}
-            className="btn btn-xs btn-secondary"
-            id="btn-elevate"
-            title={`Turn on administrative access for ${session.username}`}
-            style={{
-              padding: '2px 8px',
-              fontSize: '0.72rem',
-              borderRadius: 'var(--radius-full)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-            }}
-          >
-            <Lock size={11} /> Turn on
-          </button>
-        ) : null}
+            );
+          }
+          return null;
+        })()}
 
         {/* Sign out */}
         <button

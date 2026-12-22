@@ -3,18 +3,18 @@ export function formatBytes(bytes: number, decimals = 1): string {
   const k = 1024;
   const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(decimals))} ${sizes[i]}`;
+  return `${Number.parseFloat((bytes / k ** i).toFixed(decimals))} ${sizes[i]}`;
 }
 
 export function formatRate(bps: number): string {
-  if (bps === undefined || bps === null || isNaN(bps)) return '0 B/s';
+  if (bps === undefined || bps === null || Number.isNaN(bps)) return '0 B/s';
   if (bps < 1024) return `${bps.toFixed(0)} B/s`;
   if (bps < 1024 * 1024) return `${(bps / 1024).toFixed(1)} KB/s`;
   return `${(bps / (1024 * 1024)).toFixed(1)} MB/s`;
 }
 
 export function formatMemKb(kb: number): string {
-  if (kb === undefined || kb === null || isNaN(kb)) return '—';
+  if (kb === undefined || kb === null || Number.isNaN(kb)) return '—';
   if (kb < 1024) return `${kb} kB`;
   if (kb < 1024 * 1024) return `${(kb / 1024).toFixed(1)} MB`;
   return `${(kb / (1024 * 1024)).toFixed(1)} GB`;

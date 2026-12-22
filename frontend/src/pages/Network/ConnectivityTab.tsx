@@ -1,12 +1,7 @@
 import React from 'react';
 import { ShieldCheck, RefreshCw, Server, Globe, Activity } from 'lucide-react';
-import type { PingResponse, NetworkSummaryResponse } from '../../api/types/network';
-
-export interface HealthCheckState {
-  status: 'untested' | 'testing' | 'success' | 'error';
-  badge: string;
-  message: string;
-}
+import type { PingResponse, NetworkSummaryResponse, HealthCheckState } from '../../api/types/network';
+import { formatLatencyMs, getHealthBadgeClass } from '../../utils/network';
 
 export interface ConnectivityTabProps {
   healthChecks: {
@@ -85,15 +80,7 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
                 </div>
               </div>
               <div className="health-card-actions">
-                <span
-                  className={`badge ${
-                    healthChecks.gateway.status === 'success'
-                      ? 'status-active'
-                      : healthChecks.gateway.status === 'error'
-                      ? 'status-inactive'
-                      : 'badge-neutral'
-                  }`}
-                >
+                <span className={`badge ${getHealthBadgeClass(healthChecks.gateway.status)}`}>
                   {healthChecks.gateway.badge}
                 </span>
                 <button
@@ -122,15 +109,7 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
                 </div>
               </div>
               <div className="health-card-actions">
-                <span
-                  className={`badge ${
-                    healthChecks.dns.status === 'success'
-                      ? 'status-active'
-                      : healthChecks.dns.status === 'error'
-                      ? 'status-inactive'
-                      : 'badge-neutral'
-                  }`}
-                >
+                <span className={`badge ${getHealthBadgeClass(healthChecks.dns.status)}`}>
                   {healthChecks.dns.badge}
                 </span>
                 <button
@@ -159,15 +138,7 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
                 </div>
               </div>
               <div className="health-card-actions">
-                <span
-                  className={`badge ${
-                    healthChecks.internet.status === 'success'
-                      ? 'status-active'
-                      : healthChecks.internet.status === 'error'
-                      ? 'status-inactive'
-                      : 'badge-neutral'
-                  }`}
-                >
+                <span className={`badge ${getHealthBadgeClass(healthChecks.internet.status)}`}>
                   {healthChecks.internet.badge}
                 </span>
                 <button
@@ -245,7 +216,7 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
               <select
                 className="form-input ping-select"
                 value={pingCount}
-                onChange={(e) => setPingCount(parseInt(e.target.value, 10))}
+                onChange={(e) => setPingCount(Number.parseInt(e.target.value, 10))}
                 disabled={pingLoading}
               >
                 <option value={2}>2 pkts</option>
@@ -264,8 +235,32 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
           </form>
 
           {/* Ping Result */}
-          {pingResult ? (
-            pingResult.success ? (
+          {(() => {
+            if (!pingResult) {
+              return (
+                <div className="ping-empty-state">
+                  Enter an IP or choose a preset to test latency and packet loss.
+                </div>
+              );
+            }
+            if (!pingResult.success) {
+              return (
+                <div className="ping-result-card ping-result-error">
+                  <h4 className="ping-error-title">
+                    ✗ Ping Failed
+                  </h4>
+                  <p className="ping-error-desc">
+                    Could not reach <span className="font-mono">{pingResult.target}</span>.
+                  </p>
+                  {pingResult.output && (
+                    <div className="terminal-box">
+                      {pingResult.output}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+            return (
               <div className="ping-result-card ping-result-success">
                 <div className="ping-result-header">
                   <h4 className="ping-result-title">
@@ -293,30 +288,18 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
                           : 'val-warn'
                       }`}
                     >
-                      {pingResult.avg_latency !== undefined && pingResult.avg_latency !== null
-                        ? `${pingResult.avg_latency.toFixed(1)} ms`
-                        : pingResult.avg_latency_ms !== undefined && pingResult.avg_latency_ms !== null
-                        ? `${pingResult.avg_latency_ms.toFixed(1)} ms`
-                        : '—'}
+                      {formatLatencyMs(pingResult.avg_latency, pingResult.avg_latency_ms)}
                     </div>
                   </div>
 
                   <div className="ping-stat-box">
                     <div className="label">Min Latency</div>
-                    <div className="val">
-                      {pingResult.min_latency !== undefined && pingResult.min_latency !== null
-                        ? `${pingResult.min_latency.toFixed(1)} ms`
-                        : '—'}
-                    </div>
+                    <div className="val">{formatLatencyMs(pingResult.min_latency)}</div>
                   </div>
 
                   <div className="ping-stat-box">
                     <div className="label">Max Latency</div>
-                    <div className="val">
-                      {pingResult.max_latency !== undefined && pingResult.max_latency !== null
-                        ? `${pingResult.max_latency.toFixed(1)} ms`
-                        : '—'}
-                    </div>
+                    <div className="val">{formatLatencyMs(pingResult.max_latency)}</div>
                   </div>
 
                   <div className="ping-stat-box">
@@ -337,26 +320,8 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
                   </details>
                 )}
               </div>
-            ) : (
-              <div className="ping-result-card ping-result-error">
-                <h4 className="ping-error-title">
-                  ✗ Ping Failed
-                </h4>
-                <p className="ping-error-desc">
-                  Could not reach <span className="font-mono">{pingResult.target}</span>.
-                </p>
-                {pingResult.output && (
-                  <div className="terminal-box">
-                    {pingResult.output}
-                  </div>
-                )}
-              </div>
-            )
-          ) : (
-            <div className="ping-empty-state">
-              Enter an IP or choose a preset to test latency and packet loss.
-            </div>
-          )}
+            );
+          })()}
         </div>
       </div>
     </div>

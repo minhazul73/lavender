@@ -4,6 +4,7 @@ import { StorageOverviewResponse, StorageDiskItem } from '../../api/types/storag
 import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { FileBrowser } from './FileBrowser';
+import { getDiskUsageColor, getDiskUsageTone } from '../../utils/storage';
 import {
   HardDrive,
   RefreshCw,
@@ -69,7 +70,7 @@ export const StoragePage: React.FC = () => {
     }
   };
 
-  const disks = data?.disks || [];
+  const disks = data?.disks ?? [];
 
   return (
     <div className="file-browser-container">
@@ -137,32 +138,36 @@ export const StoragePage: React.FC = () => {
         <div className="storage-disks-container">
           {/* Partition Cards Grid */}
           <div className="storage-disks-grid">
-            {loading ? (
-              <div
-                className="card"
-                style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}
-              >
-                Inspecting mounted filesystems…
-              </div>
-            ) : disks.length === 0 ? (
-              <div
-                className="card"
-                style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}
-              >
-                No storage devices detected.
-              </div>
-            ) : (
-              disks.map((d, idx) => {
+            {(() => {
+              if (loading) {
+                return (
+                  <div
+                    className="card"
+                    style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}
+                  >
+                    Inspecting mounted filesystems…
+                  </div>
+                );
+              }
+              if (disks.length === 0) {
+                return (
+                  <div
+                    className="card"
+                    style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}
+                  >
+                    No storage devices detected.
+                  </div>
+                );
+              }
+              return disks.map((d, idx) => {
                 const pct =
                   typeof d.pct_num === 'number'
                     ? d.pct_num
-                    : parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
+                    : Number.parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
                 const mount = d.mount_point || d.mount || '/';
                 const filesystem = d.filesystem || d.fs || 'unknown';
                 const available = d.available || d.avail || '—';
                 const isRoot = mount === '/' || mount === '/boot';
-                const isCrit = pct > 85;
-                const isWarn = pct > 70;
 
                 return (
                   <div
@@ -235,7 +240,7 @@ export const StoragePage: React.FC = () => {
                           className="font-mono"
                           style={{
                             fontWeight: 600,
-                            color: isCrit ? '#f87171' : isWarn ? '#fbbf24' : 'var(--text-secondary)',
+                            color: getDiskUsageColor(pct),
                           }}
                         >
                           {pct}%
@@ -244,7 +249,7 @@ export const StoragePage: React.FC = () => {
 
                       <div className="progress-bar-outer" style={{ height: '7px' }}>
                         <div
-                          className={`progress-bar-inner ${isCrit ? 'crit' : isWarn ? 'warn' : ''}`}
+                          className={`progress-bar-inner ${getDiskUsageTone(pct)}`}
                           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                         />
                       </div>
@@ -267,8 +272,8 @@ export const StoragePage: React.FC = () => {
                     </div>
                   </div>
                 );
-              })
-            )}
+              });
+            })()}
           </div>
 
           {/* Table Overview */}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Wifi, WifiOff, Radio, Search, RefreshCw, Lock, Copy, Check } from 'lucide-react';
 import type { WifiNetworkItem, NetworkSummaryResponse } from '../../api/types/network';
+import { getWifiSignalClass } from '../../utils/network';
 
 export interface WifiTabProps {
   wifiInfo?: NetworkSummaryResponse['wifi'];
@@ -23,6 +24,9 @@ export const WifiTab: React.FC<WifiTabProps> = ({
   copiedKey,
   handleCopy,
 }) => {
+  const signalPercent = wifiInfo?.signal_percent ?? 0;
+  const signalClass = getWifiSignalClass(signalPercent);
+
   return (
     <div className="wifi-tab-container">
       {/* Wireless Hardware Check */}
@@ -63,28 +67,14 @@ export const WifiTab: React.FC<WifiTabProps> = ({
                 <div className="wifi-signal-meter">
                   <div className="wifi-signal-stat">
                     <span className="wifi-signal-label">SIGNAL</span>
-                    <span
-                      className={`signal-numeric ${
-                        (wifiInfo.signal_percent || 0) >= 65
-                          ? 'good'
-                          : (wifiInfo.signal_percent || 0) >= 35
-                          ? 'warn'
-                          : 'crit'
-                      }`}
-                    >
-                      {wifiInfo.signal_percent || 0}%
+                    <span className={`signal-numeric ${signalClass}`}>
+                      {signalPercent}%
                     </span>
                   </div>
                   <div className="signal-bar-track">
                     <div
-                      className={`signal-bar-fill ${
-                        (wifiInfo.signal_percent || 0) >= 65
-                          ? 'good'
-                          : (wifiInfo.signal_percent || 0) >= 35
-                          ? 'warn'
-                          : 'crit'
-                      }`}
-                      style={{ width: `${Math.min(100, Math.max(0, wifiInfo.signal_percent || 0))}%` }}
+                      className={`signal-bar-fill ${signalClass}`}
+                      style={{ width: `${Math.min(100, Math.max(0, signalPercent))}%` }}
                     />
                   </div>
                   <div className="wifi-signal-level">
@@ -242,11 +232,11 @@ export const WifiTab: React.FC<WifiTabProps> = ({
                           </td>
                           <td className="nearby-cell-signal">
                             <div className="nearby-signal-wrap">
-                              <span className="font-mono nearby-signal-num">{net.signal || 0}%</span>
+                              <span className="font-mono nearby-signal-num">{net.signal ?? 0}%</span>
                               <div className="progress-bar-outer nearby-signal-bar">
                                 <div
                                   className="progress-bar-inner"
-                                  style={{ width: `${Math.min(100, Math.max(0, net.signal || 0))}%` }}
+                                  style={{ width: `${Math.min(100, Math.max(0, net.signal ?? 0))}%` }}
                                 />
                               </div>
                             </div>

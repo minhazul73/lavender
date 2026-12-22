@@ -8,6 +8,12 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ReactNode;
 }
 
+function getButtonSizeClass(size: 'xs' | 'sm' | 'md'): string {
+  if (size === 'xs') return 'btn-xs';
+  if (size === 'sm') return 'btn-sm';
+  return '';
+}
+
 export const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   size = 'md',
@@ -18,7 +24,7 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
-  const sizeClass = size === 'xs' ? 'btn-xs' : size === 'sm' ? 'btn-sm' : '';
+  const sizeClass = getButtonSizeClass(size);
   const variantClass = `btn-${variant}`;
 
   return (

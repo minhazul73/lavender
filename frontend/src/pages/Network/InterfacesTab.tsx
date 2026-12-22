@@ -15,6 +15,7 @@ import {
   Server,
 } from 'lucide-react';
 import type { NetworkInterfaceItem } from '../../api/types/network';
+import { getInterfaceIpv4Addresses } from '../../utils/network';
 
 export type InterfaceFilterType = 'all' | 'active' | 'physical' | 'bridge' | 'loopback';
 
@@ -172,40 +173,38 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
           </div>
         </div>
 
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '48px', color: 'var(--text-muted)' }}>
-            <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
-            <p>Inspecting system network interfaces…</p>
-          </div>
-        ) : filteredInterfaces.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-            <AlertCircle size={28} style={{ margin: '0 auto 8px auto', opacity: 0.6 }} />
-            <p>No network interfaces match the current filter "{ifaceFilter}"{ifaceSearch ? ` and query "${ifaceSearch}"` : ''}.</p>
-          </div>
-        ) : ifaceViewMode === 'grid' ? (
+        {(() => {
+          if (loading) {
+            return (
+              <div style={{ textAlign: 'center', padding: '48px', color: 'var(--text-muted)' }}>
+                <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px auto' }} />
+                <p>Inspecting system network interfaces…</p>
+              </div>
+            );
+          }
+          if (filteredInterfaces.length === 0) {
+            return (
+              <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                <AlertCircle size={28} style={{ margin: '0 auto 8px auto', opacity: 0.6 }} />
+                <p>No network interfaces match the current filter "{ifaceFilter}"{ifaceSearch ? ` and query "${ifaceSearch}"` : ''}.</p>
+              </div>
+            );
+          }
+          if (ifaceViewMode === 'grid') {
+            return (
           /* Grid of Cards */
           <div className="interfaces-grid">
             {filteredInterfaces.map((iface) => {
               const isUp = iface.is_up ?? ((iface.state || '').toUpperCase() === 'UP');
-              const isDefault = iface.is_default;
-              const mac = iface.mac;
-              const mtu = iface.mtu;
-              const speed = iface.speed;
-              const stats = iface.stats;
-              const hasErrors = stats && ((stats.rx_errors || 0) > 0 || (stats.tx_errors || 0) > 0);
+              const { is_default: isDefault, mac, mtu, speed, stats } = iface;
+              const hasErrors = stats && ((stats.rx_errors ?? 0) > 0 || (stats.tx_errors ?? 0) > 0);
 
               // Extract all IPv4 and IPv6 addresses
-              const ipv4Addrs = iface.ipv4 && iface.ipv4.length > 0
-                ? iface.ipv4
-                : iface.ip
-                ? [{ address: iface.ip, cidr: iface.ip }]
-                : (iface.addresses || [])
-                    .filter((a) => !a.includes(':'))
-                    .map((a) => ({ address: a.split('/')[0], cidr: a }));
+              const ipv4Addrs = getInterfaceIpv4Addresses(iface);
 
               const ipv6Addrs = iface.ipv6 && iface.ipv6.length > 0
                 ? iface.ipv6
-                : (iface.addresses || [])
+                : (iface.addresses ?? [])
                     .filter((a) => a.includes(':'))
                     .map((a) => ({ address: a.split('/')[0], cidr: a }));
 
@@ -287,8 +286,8 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
                       <div className="iface-row">
                         <span className="label">Packets:</span>
                         <span className="value" style={{ fontSize: '11px' }}>
-                          ↓ {(stats.rx_packets || 0).toLocaleString()} &nbsp; ↑{' '}
-                          {(stats.tx_packets || 0).toLocaleString()}
+                          ↓ {(stats.rx_packets ?? 0).toLocaleString()} &nbsp; ↑{' '}
+                          {(stats.tx_packets ?? 0).toLocaleString()}
                         </span>
                       </div>
                     )}
@@ -297,7 +296,7 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
                       <div className="iface-row" style={{ color: 'var(--red)' }}>
                         <span className="label" style={{ color: 'var(--red)' }}>Packet Errors:</span>
                         <span className="value" style={{ color: 'var(--red)' }}>
-                          RX: {stats?.rx_errors || 0} / TX: {stats?.tx_errors || 0}
+                          RX: {stats?.rx_errors ?? 0} / TX: {stats?.tx_errors ?? 0}
                         </span>
                       </div>
                     )}
@@ -352,7 +351,9 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
               );
             })}
           </div>
-        ) : (
+            );
+          }
+          return (
           /* Compact Table View */
           <div className="iface-table-wrap">
             <table className="table">
@@ -372,7 +373,7 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
                   const isUp = iface.is_up ?? ((iface.state || '').toUpperCase() === 'UP');
                   const ips = [
                     ...(iface.ipv4?.map((a) => a.cidr) || (iface.ip ? [iface.ip] : [])),
-                    ...(iface.ipv6?.map((a) => a.cidr) || []),
+                    ...(iface.ipv6?.map((a) => a.cidr) ?? []),
                   ];
 
                   return (
@@ -428,7 +429,8 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
               </tbody>
             </table>
           </div>
-        )}
+          );
+        })()}
       </div>
     </div>
   );

@@ -73,7 +73,7 @@ export const PackagesPage: React.FC = () => {
       const res = await api.get<{ results: PackageItem[] }>(
         `/api/packages/search?query=${encodeURIComponent(searchQuery.trim())}`
       );
-      setSearchResults(res.results || []);
+      setSearchResults(res.results ?? []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Search failed';
       addToast(msg, 'error');
@@ -147,7 +147,7 @@ export const PackagesPage: React.FC = () => {
       .slice(0, 100);
   }, [data?.installed, installedFilter]);
 
-  const upgradableList = data?.upgradable || [];
+  const upgradableList = data?.upgradable ?? [];
 
   return (
     <div className="packages-page">
@@ -308,16 +308,19 @@ export const PackagesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {activeTab === 'upgradable' ? (
-                  upgradableList.length === 0 ? (
-                    <tr className="pkg-empty-row">
-                      <td colSpan={5} className="pkg-empty-state">
-                        <CheckCircle2 size={24} color="#34d399" style={{ marginBottom: '8px' }} />
-                        <div>System is completely up to date. No pending updates found.</div>
-                      </td>
-                    </tr>
-                  ) : (
-                    upgradableList.map((p) => (
+                {(() => {
+                  if (activeTab === 'upgradable') {
+                    if (upgradableList.length === 0) {
+                      return (
+                        <tr className="pkg-empty-row">
+                          <td colSpan={5} className="pkg-empty-state">
+                            <CheckCircle2 size={24} color="#34d399" style={{ marginBottom: '8px' }} />
+                            <div>System is completely up to date. No pending updates found.</div>
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return upgradableList.map((p) => (
                       <tr key={p.name} className="pkg-row pkg-row-upgradable">
                         <td className="pkg-cell-name">
                           <Package size={14} className="pkg-name-icon" />
@@ -344,17 +347,20 @@ export const PackagesPage: React.FC = () => {
                           </button>
                         </td>
                       </tr>
-                    ))
-                  )
-                ) : activeTab === 'installed' ? (
-                  filteredInstalled.length === 0 ? (
-                    <tr className="pkg-empty-row">
-                      <td colSpan={5} className="pkg-empty-state">
-                        No installed packages matching query.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredInstalled.map((p) => (
+                    ));
+                  }
+
+                  if (activeTab === 'installed') {
+                    if (filteredInstalled.length === 0) {
+                      return (
+                        <tr className="pkg-empty-row">
+                          <td colSpan={5} className="pkg-empty-state">
+                            No installed packages matching query.
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return filteredInstalled.map((p) => (
                       <tr key={p.name} className="pkg-row pkg-row-installed">
                         <td className="pkg-cell-name">
                           <Package size={14} className="pkg-name-icon" />
@@ -381,46 +387,47 @@ export const PackagesPage: React.FC = () => {
                           </button>
                         </td>
                       </tr>
-                    ))
-                  )
-                ) : (
-                  searchResults.length === 0 ? (
-                    <tr className="pkg-empty-row">
-                      <td colSpan={5} className="pkg-empty-state">
-                        Search packages from online repositories above.
-                      </td>
-                    </tr>
-                  ) : (
-                    searchResults.map((p) => (
-                      <tr key={p.name} className="pkg-row pkg-row-search">
-                        <td className="pkg-cell-name">
-                          <Package size={14} className="pkg-name-icon" />
-                          <span className="pkg-name-text">{p.name}</span>
-                        </td>
-                        <td className="pkg-cell-current font-mono">
-                          <span className="pkg-ver-label">Status:</span>
-                          <span className="pkg-ver-cur-val">{p.installed ? p.version || 'installed' : 'Not installed'}</span>
-                        </td>
-                        <td className="pkg-cell-target font-mono">
-                          <span className="pkg-ver-label">Available:</span>
-                          <span className="pkg-ver-target-val pkg-avail-val">{p.new_version || p.version || 'Available'}</span>
-                        </td>
-                        <td className={`pkg-cell-desc ${!p.description ? 'pkg-desc-empty' : ''}`}>
-                          {p.description || '—'}
-                        </td>
-                        <td className="pkg-cell-actions">
-                          <button
-                            className="btn btn-xs btn-primary pkg-action-btn"
-                            onClick={() => setPendingAction({ type: 'install', package: p.name })}
-                          >
-                            <Download size={13} />
-                            <span>Install</span>
-                          </button>
+                    ));
+                  }
+
+                  if (searchResults.length === 0) {
+                    return (
+                      <tr className="pkg-empty-row">
+                        <td colSpan={5} className="pkg-empty-state">
+                          Search packages from online repositories above.
                         </td>
                       </tr>
-                    ))
-                  )
-                )}
+                    );
+                  }
+                  return searchResults.map((p) => (
+                    <tr key={p.name} className="pkg-row pkg-row-search">
+                      <td className="pkg-cell-name">
+                        <Package size={14} className="pkg-name-icon" />
+                        <span className="pkg-name-text">{p.name}</span>
+                      </td>
+                      <td className="pkg-cell-current font-mono">
+                        <span className="pkg-ver-label">Status:</span>
+                        <span className="pkg-ver-cur-val">{p.installed ? p.version || 'installed' : 'Not installed'}</span>
+                      </td>
+                      <td className="pkg-cell-target font-mono">
+                        <span className="pkg-ver-label">Available:</span>
+                        <span className="pkg-ver-target-val pkg-avail-val">{p.new_version || p.version || 'Available'}</span>
+                      </td>
+                      <td className={`pkg-cell-desc ${!p.description ? 'pkg-desc-empty' : ''}`}>
+                        {p.description || '—'}
+                      </td>
+                      <td className="pkg-cell-actions">
+                        <button
+                          className="btn btn-xs btn-primary pkg-action-btn"
+                          onClick={() => setPendingAction({ type: 'install', package: p.name })}
+                        >
+                          <Download size={13} />
+                          <span>Install</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ));
+                })()}
               </tbody>
             </table>
           </div>

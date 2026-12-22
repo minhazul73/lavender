@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { CustomSelect, SelectOption } from '../../components/common/CustomSelect';
 import { Activity, Search, RefreshCw, Layers, Clock } from 'lucide-react';
+import { getMemoryBarTone } from '../../utils/processes';
 import { ProcessTable } from './ProcessTable';
 
 export const ProcessesPage: React.FC = () => {
@@ -86,7 +87,7 @@ export const ProcessesPage: React.FC = () => {
     const counts: Record<string, number> = {};
     for (const p of data.processes) {
       const u = p.user || 'unknown';
-      counts[u] = (counts[u] || 0) + 1;
+      counts[u] = (counts[u] ?? 0) + 1;
     }
     return counts;
   }, [data?.processes]);
@@ -97,7 +98,7 @@ export const ProcessesPage: React.FC = () => {
   );
 
   const userOptions = useMemo<SelectOption[]>(() => {
-    const list: SelectOption[] = [{ value: 'all', label: `All Users (${data?.processes?.length || 0})` }];
+    const list: SelectOption[] = [{ value: 'all', label: `All Users (${data?.processes?.length ?? 0})` }];
     for (const u of uniqueUsers) {
       list.push({ value: u, label: u, count: userCounts[u] });
     }
@@ -136,11 +137,11 @@ export const ProcessesPage: React.FC = () => {
       })
       .sort((a, b) => {
         let cmp = 0;
-        if (sortBy === 'pid') cmp = (a.pid || 0) - (b.pid || 0);
+        if (sortBy === 'pid') cmp = (a.pid ?? 0) - (b.pid ?? 0);
         else if (sortBy === 'user') cmp = (a.user || '').localeCompare(b.user || '');
         else if (sortBy === 'cpu') cmp = (a.cpu || a.cpu_time || 0) - (b.cpu || b.cpu_time || 0);
         else if (sortBy === 'name') cmp = (a.name || a.command || '').toLowerCase().localeCompare((b.name || b.command || '').toLowerCase());
-        else cmp = (a.mem || 0) - (b.mem || 0);
+        else cmp = (a.mem ?? 0) - (b.mem ?? 0);
         return sortOrder === 'asc' ? cmp : -cmp;
       });
   }, [data?.processes, search, userFilter, sortBy, sortOrder]);
@@ -265,8 +266,8 @@ export const ProcessesPage: React.FC = () => {
           <div>
             <div className="proc-bar-outer">
               <div
-                className={`proc-bar-inner ${memPercent > 85 ? 'crit' : memPercent > 70 ? 'warn' : ''}`}
-                style={{ width: `${Math.min(100, Math.max(0, memPercent || 0))}%` }}
+                className={`proc-bar-inner ${getMemoryBarTone(memPercent)}`}
+                style={{ width: `${Math.min(100, Math.max(0, memPercent ?? 0))}%` }}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontFamily: 'var(--font-mono)' }}>
@@ -299,7 +300,7 @@ export const ProcessesPage: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
               <span className="status-indicator status-active" />
               <span>
-                <strong style={{ color: 'var(--text-secondary)' }}>{data?.processes?.length || 0}</strong> total system processes
+                <strong style={{ color: 'var(--text-secondary)' }}>{data?.processes?.length ?? 0}</strong> total system processes
               </span>
             </div>
           </div>
@@ -386,8 +387,8 @@ export const ProcessesPage: React.FC = () => {
       <div className="card processes-card">
         <div className="card-header processes-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Processes ({data?.processes?.length || 0})</h3>
-            {filteredProcesses.length !== (data?.processes?.length || 0) && (
+            <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Processes ({data?.processes?.length ?? 0})</h3>
+            {filteredProcesses.length !== (data?.processes?.length ?? 0) && (
               <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                 ({filteredProcesses.length} matching filter)
               </span>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { HardDrive } from 'lucide-react';
 import type { StorageDiskItem } from '../../api/types/storage';
+import { getStorageBarClass } from '../../utils/overview';
 
 export interface StorageCardProps {
   disks?: StorageDiskItem[];
@@ -33,11 +34,11 @@ export const StorageCard: React.FC<StorageCardProps> = ({ disks }) => {
                 const pct =
                   typeof d.pct_num === 'number'
                     ? d.pct_num
-                    : parseInt(String(d.use_pct || d.use_percent || '0').replace('%', ''), 10) || 0;
+                    : Number.parseInt(String(d.use_pct || d.use_percent || '0').replace('%', ''), 10) || 0;
                 const mount = d.mount || d.mount_point || '/';
                 const mountDisplay = mount === '/' ? 'System (/)' : mount;
                 const icon = d.is_external ? '💾' : '📁';
-                const barClass = pct > 90 ? ' crit' : pct > 80 ? ' warn' : '';
+                const barClass = getStorageBarClass(pct);
                 const used = d.used || '?';
                 const total = d.size || '?';
                 const avail = d.avail || d.available || '?';

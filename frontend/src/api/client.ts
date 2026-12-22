@@ -43,7 +43,7 @@ function prepareRequestHeadersAndBody(
   initBody?: BodyInit | null,
   json?: unknown
 ): { headers: Headers; body: BodyInit | null | undefined } {
-  const headers = new Headers(initHeaders || {});
+  const headers = new Headers(initHeaders ?? {});
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json');
   }

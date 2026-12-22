@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { formatLogTime } from '../../utils/formatters';
+import { getLogDotColor } from '../../utils/overview';
 
 export interface LogsCardProps {
   recentLogs: Array<any>;
@@ -27,7 +28,7 @@ export const LogsCard: React.FC<LogsCardProps> = ({ recentLogs }) => {
               const service = typeof log === 'object' && log !== null ? log.service : '';
               const message = typeof log === 'object' && log !== null ? log.message || '' : String(log);
               const level = typeof log === 'object' && log !== null ? log.level : 'info';
-              const dotColor = level === 'error' ? 'var(--red)' : level === 'warning' ? 'var(--yellow)' : 'var(--green)';
+              const dotColor = getLogDotColor(level);
               const { time: timeDisplay, full: timeTooltip } = formatLogTime(timestamp);
 
               return (

@@ -22,6 +22,18 @@ export interface SecurityTabProps {
   handleDeleteSshKey: (index: number) => void;
 }
 
+function getSshKeyComment(item: unknown, isObj: boolean): string {
+  if (isObj) return (item as SshKeyItem).comment || 'Public Key';
+  if (typeof item === 'string') return item.split(' ').slice(2).join(' ') || item.slice(0, 32);
+  return 'Key';
+}
+
+function getSshKeyPreview(item: unknown, isObj: boolean): string {
+  if (isObj) return (item as SshKeyItem).preview;
+  if (typeof item === 'string') return item.slice(0, 48) + '…';
+  return '';
+}
+
 export const SecurityTab: React.FC<SecurityTabProps> = ({
   data,
   isElevated,
@@ -193,39 +205,38 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
         </div>
 
         <div className="card-body">
-          {sshLoading ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading authorized keys…
-            </div>
-          ) : sshKeys.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--text-muted)' }}>
-              <p style={{ marginBottom: '14px', fontSize: '13.5px' }}>
-                No authorized SSH keys installed for <strong>{selectedSshUser}</strong>.
-              </p>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => setIsSshModalOpen(true)}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Plus size={14} />
-                <span>Add First Public Key</span>
-              </button>
-            </div>
-          ) : (
+          {(() => {
+            if (sshLoading) {
+              return (
+                <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Loading authorized keys…
+                </div>
+              );
+            }
+            if (sshKeys.length === 0) {
+              return (
+                <div style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--text-muted)' }}>
+                  <p style={{ marginBottom: '14px', fontSize: '13.5px' }}>
+                    No authorized SSH keys installed for <strong>{selectedSshUser}</strong>.
+                  </p>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setIsSshModalOpen(true)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Plus size={14} />
+                    <span>Add First Public Key</span>
+                  </button>
+                </div>
+              );
+            }
+            return (
             <div>
               {sshKeys.map((item, idx) => {
                 const isObj = typeof item === 'object' && item !== null;
                 const keyType = isObj ? (item as SshKeyItem).type : 'SSH Key';
-                const keyComment = isObj
-                  ? (item as SshKeyItem).comment || 'Public Key'
-                  : typeof item === 'string'
-                  ? item.split(' ').slice(2).join(' ') || item.slice(0, 32)
-                  : 'Key';
-                const keyPreview = isObj
-                  ? (item as SshKeyItem).preview
-                  : typeof item === 'string'
-                  ? item.slice(0, 48) + '…'
-                  : '';
+                const keyComment = getSshKeyComment(item, isObj);
+                const keyPreview = getSshKeyPreview(item, isObj);
                 const rawKey = isObj ? (item as SshKeyItem).raw || (item as SshKeyItem).preview : String(item);
                 const keyIndex = isObj ? (item as SshKeyItem).index ?? idx : idx;
 
@@ -264,7 +275,8 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
                 );
               })}
             </div>
-          )}
+            );
+          })()}
         </div>
       </div>
     </div>

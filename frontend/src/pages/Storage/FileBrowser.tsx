@@ -25,6 +25,7 @@ import {
 import { FileBreadcrumbs, getBookmarkIcon } from './FileBreadcrumbs';
 import { FileToolbar } from './FileToolbar';
 import { FileListTable } from './FileListTable';
+import { getDiskUsageTone } from '../../utils/storage';
 
 interface FileBrowserProps {
   disks: StorageDiskItem[];
@@ -114,7 +115,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
       setError(null);
 
       // Determine path: use supplied targetPath, or fall back to currentPathRef.current, or empty string (for home)
-      const pathToFetch = targetPath !== undefined ? targetPath : currentPathRef.current;
+      const pathToFetch = targetPath ?? currentPathRef.current;
       const pathQuery = pathToFetch ? `path=${encodeURIComponent(pathToFetch)}&` : '';
       const hiddenQuery = `show_hidden=${showHidden}&`;
       const sortQuery = `sort_by=${sortBy}&order=${sortOrder}`;
@@ -133,7 +134,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
           total_items: res?.total_items ?? itemsList.length,
           total_dirs: res?.total_dirs ?? 0,
           total_files: res?.total_files ?? 0,
-          disk: res?.disk || {
+          disk: res?.disk ?? {
             total: 0, total_human: '—', used: 0, used_human: '—', free: 0, free_human: '—', use_pct: 0,
           },
           items: itemsList,
@@ -359,14 +360,14 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
   };
 
   // Filtered and sorted items
-  const items = fileData?.items || [];
+  const items = fileData?.items ?? [];
   const filteredItems = items.filter((item) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   // Compute selected size
   const selectedItemsList = items.filter((i) => selectedPaths.has(i.path));
-  const selectedSizeSum = selectedItemsList.reduce((acc, curr) => acc + (curr.size || 0), 0);
+  const selectedSizeSum = selectedItemsList.reduce((acc, curr) => acc + (curr.size ?? 0), 0);
 
   // Break current path into breadcrumb tokens
   const breadcrumbParts: { name: string; fullPath: string }[] = [];
@@ -471,7 +472,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
               const fs = d.filesystem || d.fs || 'unknown';
               const isActive = Boolean(currentPath && mount && (currentPath === mount || currentPath.startsWith(mount + '/')));
               const isSystemMount = mount === '/' || mount.startsWith('/sys') || mount.startsWith('/proc') || mount.startsWith('/dev') || mount.startsWith('/boot') || mount.startsWith('/run');
-              const pct = typeof d.pct_num === 'number' ? d.pct_num : parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
+              const pct = typeof d.pct_num === 'number' ? d.pct_num : Number.parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
               const usePercent = d.use_percent || d.use_pct || (typeof d.pct_num === 'number' ? `${d.pct_num}%` : `${pct}%`);
 
               return (
@@ -523,7 +524,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
 
                   <div className="progress-bar-outer" style={{ height: '4px', marginTop: '6px' }}>
                     <div
-                      className={`progress-bar-inner ${pct > 85 ? 'crit' : pct > 70 ? 'warn' : ''}`}
+                      className={`progress-bar-inner ${getDiskUsageTone(pct)}`}
                       style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                     />
                   </div>
@@ -607,7 +608,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
         <div className="file-status-bar">
           <div className="file-status-bar-group">
             <span>
-              {fileData?.total_items || 0} items ({fileData?.total_dirs || 0} folders, {fileData?.total_files || 0} files)
+              {fileData?.total_items ?? 0} items ({fileData?.total_dirs ?? 0} folders, {fileData?.total_files ?? 0} files)
             </span>
             {selectedPaths.size > 0 && (
               <span style={{ color: 'var(--lavender-300)' }}>
@@ -624,24 +625,32 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              {fileData?.is_writable ? (
-                <>
-                  <Unlock size={12} color="var(--green)" />
-                  <span style={{ color: 'var(--green)' }}>Writable</span>
-                </>
-              ) : (session?.is_admin || isElevated) ? (
-                <>
-                  <Unlock size={12} color="var(--purple)" />
-                  <span className="badge badge-lavender" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>
-                    Root (Admin Write)
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Lock size={12} color="#fbbf24" />
-                  <span style={{ color: '#fbbf24' }}>Read-Only</span>
-                </>
-              )}
+              {(() => {
+                if (fileData?.is_writable) {
+                  return (
+                    <>
+                      <Unlock size={12} color="var(--green)" />
+                      <span style={{ color: 'var(--green)' }}>Writable</span>
+                    </>
+                  );
+                }
+                if (session?.is_admin || isElevated) {
+                  return (
+                    <>
+                      <Unlock size={12} color="var(--purple)" />
+                      <span className="badge badge-lavender" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>
+                        Root (Admin Write)
+                      </span>
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <Lock size={12} color="#fbbf24" />
+                    <span style={{ color: '#fbbf24' }}>Read-Only</span>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

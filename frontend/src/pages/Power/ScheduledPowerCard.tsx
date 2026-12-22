@@ -206,7 +206,7 @@ export const ScheduledPowerCard: React.FC<ScheduledPowerCardProps> = ({
             min={1}
             max={1440}
             value={schedMinutes}
-            onChange={(e) => setSchedMinutes(parseInt(e.target.value, 10) || 1)}
+            onChange={(e) => setSchedMinutes(Number.parseInt(e.target.value, 10) || 1)}
             style={{ width: '90px', padding: '6px 10px', fontSize: '0.85rem' }}
             required
           />

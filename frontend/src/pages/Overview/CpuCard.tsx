@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Cpu } from 'lucide-react';
 import type { LiveTelemetryData } from '../../api/types/device';
 import { useSmoothCoreSparkline } from '../../hooks/useSmoothSparkline';
+import { getCoreUsageClass, getFallbackCoreUsage, getLoadColor } from '../../utils/overview';
 
 const CpuCoreMicroTile: React.FC<{
   coreIndex: number;
@@ -10,7 +11,7 @@ const CpuCoreMicroTile: React.FC<{
   buffer: number[];
 }> = React.memo(({ coreIndex, usageVal, buffer }) => {
   const sparkPoints = useSmoothCoreSparkline(buffer, 80, 24, 400);
-  const cls = usageVal > 85 ? ' crit' : usageVal > 70 ? ' warn' : '';
+  const cls = getCoreUsageClass(usageVal);
 
   return (
     <div className="cpu-core">
@@ -55,7 +56,7 @@ export const CpuCard: React.FC<CpuCardProps> = ({ cpu, coreBuffers }) => {
             id="cpu-load"
             style={{
               fontSize: '12px',
-              color: cpuLoad5 > 7 ? 'var(--red)' : cpuLoad5 > 3 ? 'var(--yellow)' : 'inherit',
+              color: getLoadColor(cpuLoad5),
               fontWeight: 600,
             }}
           >
@@ -70,8 +71,8 @@ export const CpuCard: React.FC<CpuCardProps> = ({ cpu, coreBuffers }) => {
         <div className="cpu-cores-grid" id="cpu-cores-grid">
           {Array.from({ length: cpuCount }).map((_, i) => {
             const coreUsageObj = perCoreUsage?.find((c) => c.core === i);
-            const usageVal = coreUsageObj?.usage ?? (i === 7 ? 28.6 : i === 2 ? 5.3 : (i === 4 || i === 5) ? 3.7 : 0);
-            const buf = coreBuffers[i] || [usageVal, usageVal];
+            const usageVal = coreUsageObj?.usage ?? getFallbackCoreUsage(i);
+            const buf = coreBuffers[i] ?? [usageVal, usageVal];
 
             return (
               <CpuCoreMicroTile

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, RefreshCw, Copy, Check } from 'lucide-react';
+import { formatServiceLogsBody } from '../../utils/services';
 
 export interface ServiceLogsModalProps {
   unit: string;
@@ -79,11 +80,7 @@ export const ServiceLogsModal: React.FC<ServiceLogsModalProps> = ({
               </button>
             </div>
             <pre className="svc-term-body" style={{ maxHeight: '420px' }}>
-              {loading
-                ? 'Fetching journalctl log entries…'
-                : logs.length > 0
-                ? logs.join('\n')
-                : 'No journal entries found for this service.'}
+              {formatServiceLogsBody(loading, logs)}
             </pre>
           </div>
         </div>
