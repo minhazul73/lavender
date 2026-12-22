@@ -7,9 +7,9 @@ import {
   getInterfaceIpv4Addresses,
   getNetworkStatusSubtext,
   getWifiSignalClass,
-} from './networkUtils';
+} from './network';
 
-describe('networkUtils', () => {
+describe('network utils', () => {
   it('maps health check statuses to badge classes', () => {
     expect(getHealthBadgeClass('success')).toBe('status-active');
     expect(getHealthBadgeClass('error')).toBe('status-inactive');

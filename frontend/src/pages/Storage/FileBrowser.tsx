@@ -25,7 +25,7 @@ import {
 import { FileBreadcrumbs, getBookmarkIcon } from './FileBreadcrumbs';
 import { FileToolbar } from './FileToolbar';
 import { FileListTable } from './FileListTable';
-import { getDiskUsageTone } from './storageUtils';
+import { getDiskUsageTone } from '../../utils/storage';
 
 interface FileBrowserProps {
   disks: StorageDiskItem[];

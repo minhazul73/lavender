@@ -4,7 +4,7 @@ import { StorageOverviewResponse, StorageDiskItem } from '../../api/types/storag
 import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { FileBrowser } from './FileBrowser';
-import { getDiskUsageColor, getDiskUsageTone } from './storageUtils';
+import { getDiskUsageColor, getDiskUsageTone } from '../../utils/storage';
 import {
   HardDrive,
   RefreshCw,

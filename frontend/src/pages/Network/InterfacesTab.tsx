@@ -15,7 +15,7 @@ import {
   Server,
 } from 'lucide-react';
 import type { NetworkInterfaceItem } from '../../api/types/network';
-import { getInterfaceIpv4Addresses } from './networkUtils';
+import { getInterfaceIpv4Addresses } from '../../utils/network';
 
 export type InterfaceFilterType = 'all' | 'active' | 'physical' | 'bridge' | 'loopback';
 

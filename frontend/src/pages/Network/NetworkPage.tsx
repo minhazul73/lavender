@@ -21,7 +21,7 @@ import { InterfacesTab } from './InterfacesTab';
 import { WifiTab } from './WifiTab';
 import { DnsTab } from './DnsTab';
 import { ConnectivityTab } from './ConnectivityTab';
-import { getNetworkStatusSubtext } from './networkUtils';
+import { getNetworkStatusSubtext } from '../../utils/network';
 import { useNetworkData } from './useNetworkData';
 
 type TabType = 'interfaces' | 'wifi' | 'dns' | 'connectivity';

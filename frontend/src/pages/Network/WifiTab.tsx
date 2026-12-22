@@ -1,7 +1,7 @@
 import React from 'react';
 import { Wifi, WifiOff, Radio, Search, RefreshCw, Lock, Copy, Check } from 'lucide-react';
 import type { WifiNetworkItem, NetworkSummaryResponse } from '../../api/types/network';
-import { getWifiSignalClass } from './networkUtils';
+import { getWifiSignalClass } from '../../utils/network';
 
 export interface WifiTabProps {
   wifiInfo?: NetworkSummaryResponse['wifi'];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getDiskUsageColor, getDiskUsageTone } from './storageUtils';
+import { getDiskUsageColor, getDiskUsageTone } from './storage';
 
-describe('storageUtils', () => {
+describe('storage utils', () => {
   it('maps disk usage percentages to bar tones', () => {
     expect(getDiskUsageTone(95)).toBe('crit');
     expect(getDiskUsageTone(85)).toBe('warn');
