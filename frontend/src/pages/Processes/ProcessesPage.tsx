@@ -7,6 +7,12 @@ import { CustomSelect, SelectOption } from '../../components/common/CustomSelect
 import { Activity, Search, RefreshCw, Layers, Clock } from 'lucide-react';
 import { ProcessTable } from './ProcessTable';
 
+function getMemoryBarTone(memPercent: number): string {
+  if (memPercent > 85) return 'crit';
+  if (memPercent > 70) return 'warn';
+  return '';
+}
+
 export const ProcessesPage: React.FC = () => {
   const { addToast } = useToast();
   const [data, setData] = useState<ProcessesOverviewResponse | null>(null);
@@ -265,7 +271,7 @@ export const ProcessesPage: React.FC = () => {
           <div>
             <div className="proc-bar-outer">
               <div
-                className={`proc-bar-inner ${memPercent > 85 ? 'crit' : memPercent > 70 ? 'warn' : ''}`}
+                className={`proc-bar-inner ${getMemoryBarTone(memPercent)}`}
                 style={{ width: `${Math.min(100, Math.max(0, memPercent || 0))}%` }}
               />
             </div>

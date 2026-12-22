@@ -12,6 +12,20 @@ import {
 import { ServiceDetailModal, ServiceDetailData } from './ServiceDetailModal';
 import { ServiceLogsModal } from './ServiceLogsModal';
 
+function formatLogEntry(item: unknown): string {
+  if (typeof item === 'object' && item !== null) {
+    const msg = (item as Record<string, unknown>).message;
+    return msg ? String(msg) : JSON.stringify(item);
+  }
+  return String(item);
+}
+
+function getServiceActiveClass(active: string): string {
+  if (active === 'active') return 'status-active';
+  if (active === 'failed') return 'status-failed';
+  return 'status-inactive';
+}
+
 export const ServicesPage: React.FC = () => {
   const { addToast } = useToast();
   const fetchServices = useCallback(
@@ -86,15 +100,7 @@ export const ServicesPage: React.FC = () => {
       if (typeof res.logs === 'string') {
         setLogs(res.logs.trim().split('\n').filter(Boolean));
       } else if (Array.isArray(res.logs)) {
-        setLogs(
-          res.logs.map((item) =>
-            typeof item === 'object' && item !== null
-              ? (item as Record<string, unknown>).message
-                ? String((item as Record<string, unknown>).message)
-                : JSON.stringify(item)
-              : String(item)
-          )
-        );
+        setLogs(res.logs.map(formatLogEntry));
       } else {
         setLogs(['No journal entries found for this service.']);
       }
@@ -300,28 +306,33 @@ export const ServicesPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                      Loading services...
-                    </td>
-                  </tr>
-                ) : paginatedServices.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-                      No matching services found.
-                    </td>
-                  </tr>
-                ) : (
-                  paginatedServices.map((s) => {
+                {(() => {
+                  if (loading) {
+                    return (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                          Loading services...
+                        </td>
+                      </tr>
+                    );
+                  }
+                  if (paginatedServices.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                          No matching services found.
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return paginatedServices.map((s) => {
                     const name = s.name || s.unit || '';
                     const scope = (s.scope || 'system').toLowerCase();
                     const isUser = scope === 'user';
                     const load = s.load_state || s.load || '—';
                     const active = (s.active_state || s.active || 'inactive').toLowerCase();
                     const sub = s.sub_state || s.sub || '—';
-                    const activeClass =
-                      active === 'active' ? 'status-active' : active === 'failed' ? 'status-failed' : 'status-inactive';
+                    const activeClass = getServiceActiveClass(active);
 
                     return (
                       <tr
@@ -404,8 +415,8 @@ export const ServicesPage: React.FC = () => {
                         </td>
                       </tr>
                     );
-                  })
-                )}
+                  });
+                })()}
               </tbody>
             </table>
           </div>

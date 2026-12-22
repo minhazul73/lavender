@@ -17,6 +17,12 @@ export interface ProcessTableProps {
   copiedKey: string | null;
 }
 
+function getMetricTierClass(isHigh: boolean, isWarn: boolean): string {
+  if (isHigh) return 'crit';
+  if (isWarn) return 'warn';
+  return '';
+}
+
 export const ProcessTable: React.FC<ProcessTableProps> = ({
   processes,
   loading,
@@ -64,20 +70,26 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
         </tr>
       </thead>
       <tbody>
-        {loading ? (
-          <tr>
-            <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-              Loading process table…
-            </td>
-          </tr>
-        ) : processes.length === 0 ? (
-          <tr>
-            <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
-              No matching processes found.
-            </td>
-          </tr>
-        ) : (
-          processes.map((p) => {
+        {(() => {
+          if (loading) {
+            return (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                  Loading process table…
+                </td>
+              </tr>
+            );
+          }
+          if (processes.length === 0) {
+            return (
+              <tr>
+                <td colSpan={8} style={{ textAlign: 'center', padding: '32px', color: 'var(--text-muted)' }}>
+                  No matching processes found.
+                </td>
+              </tr>
+            );
+          }
+          return processes.map((p) => {
             // CPU display
             let cpuDisplay = '0.0%';
             if (p.cpu > 0) {
@@ -143,7 +155,7 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
                   </td>
                   <td className="proc-col-cpu">
                     <span
-                      className={`font-mono proc-metric-val ${isHighCpu ? 'crit' : isWarnCpu ? 'warn' : ''}`}
+                      className={`font-mono proc-metric-val ${getMetricTierClass(isHighCpu, isWarnCpu)}`}
                     >
                       <span className="proc-metric-label">CPU: </span>
                       {cpuDisplay}
@@ -152,7 +164,7 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
                   <td className="proc-col-mem">
                     <div className="proc-mem-group">
                       <span
-                        className={`font-mono proc-metric-val ${isHighMem ? 'crit' : isWarnMem ? 'warn' : ''}`}
+                        className={`font-mono proc-metric-val ${getMetricTierClass(Boolean(isHighMem), Boolean(isWarnMem))}`}
                       >
                         <span className="proc-metric-label">MEM: </span>
                         {memFormatted}
@@ -226,8 +238,8 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
                 )}
               </React.Fragment>
             );
-          })
-        )}
+          });
+        })()}
       </tbody>
     </table>
   );

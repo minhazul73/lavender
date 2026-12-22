@@ -9,6 +9,12 @@ export interface ServiceLogsModalProps {
   onRefresh: () => void;
 }
 
+function formatServiceLogsBody(loading: boolean, logs: string[]): string {
+  if (loading) return 'Fetching journalctl log entries…';
+  if (logs.length > 0) return logs.join('\n');
+  return 'No journal entries found for this service.';
+}
+
 export const ServiceLogsModal: React.FC<ServiceLogsModalProps> = ({
   unit,
   logs,
@@ -79,11 +85,7 @@ export const ServiceLogsModal: React.FC<ServiceLogsModalProps> = ({
               </button>
             </div>
             <pre className="svc-term-body" style={{ maxHeight: '420px' }}>
-              {loading
-                ? 'Fetching journalctl log entries…'
-                : logs.length > 0
-                ? logs.join('\n')
-                : 'No journal entries found for this service.'}
+              {formatServiceLogsBody(loading, logs)}
             </pre>
           </div>
         </div>

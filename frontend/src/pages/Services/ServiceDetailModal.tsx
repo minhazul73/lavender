@@ -31,6 +31,26 @@ export interface ServiceDetailModalProps {
   onViewLogs: (unit: string) => void;
 }
 
+function getServiceStateTone(detail: ServiceDetailData): 'active' | 'failed' | 'inactive' {
+  if (detail.active) return 'active';
+  if (detail.active_state === 'failed') return 'failed';
+  return 'inactive';
+}
+
+function getServiceStateLabel(detail: ServiceDetailData): string {
+  if (detail.active_state) {
+    return detail.active_state.charAt(0).toUpperCase() + detail.active_state.slice(1);
+  }
+  return detail.active ? 'Active' : 'Inactive';
+}
+
+function getServiceSinceLabel(detail: ServiceDetailData): string {
+  if (detail.since) {
+    return detail.since.split(';')[1]?.trim() || detail.since;
+  }
+  return detail.active ? 'Operational' : 'Not running';
+}
+
 export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
   service,
   detail,
@@ -98,11 +118,23 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="svc-modal-scroll">
-          {loading ? (
-            <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Inspecting <strong>{service.name}</strong>…
-            </div>
-          ) : detail ? (
+          {(() => {
+            if (loading) {
+              return (
+                <div style={{ padding: '60px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Inspecting <strong>{service.name}</strong>…
+                </div>
+              );
+            }
+            if (!detail) {
+              return (
+                <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Failed to load service details.
+                </div>
+              );
+            }
+            const stateTone = getServiceStateTone(detail);
+            return (
             <>
               {/* 4 Metrics Grid */}
               <div className="svc-metrics-grid">
@@ -113,18 +145,12 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
                     <Activity size={14} className="svc-metric-icon" />
                   </div>
                   <div className="svc-metric-val">
-                    <span className={`svc-state-pill ${detail.active ? 'active' : detail.active_state === 'failed' ? 'failed' : 'inactive'}`}>
-                      <span className={`svc-dot ${detail.active ? 'active' : detail.active_state === 'failed' ? 'failed' : 'inactive'}`} />
-                      {detail.active_state
-                        ? detail.active_state.charAt(0).toUpperCase() + detail.active_state.slice(1)
-                        : detail.active ? 'Active' : 'Inactive'}
+                    <span className={`svc-state-pill ${stateTone}`}>
+                      <span className={`svc-dot ${stateTone}`} />
+                      {getServiceStateLabel(detail)}
                     </span>
                   </div>
-                  <div className="svc-metric-sub">
-                    {detail.since
-                      ? detail.since.split(';')[1]?.trim() || detail.since
-                      : detail.active ? 'Operational' : 'Not running'}
-                  </div>
+                  <div className="svc-metric-sub">{getServiceSinceLabel(detail)}</div>
                 </div>
 
                 {/* Main PID Card */}
@@ -195,11 +221,8 @@ export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({
                 </div>
               </div>
             </>
-          ) : (
-            <div style={{ padding: '40px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Failed to load service details.
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Modal Footer */}

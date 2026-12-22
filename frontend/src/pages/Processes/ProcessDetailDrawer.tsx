@@ -29,6 +29,12 @@ export interface ProcessDetailDrawerProps {
   copiedKey: string | null;
 }
 
+function getCpuUsageColor(isHighCpu: boolean, isWarnCpu: boolean): string {
+  if (isHighCpu) return 'var(--red)';
+  if (isWarnCpu) return 'var(--yellow)';
+  return 'inherit';
+}
+
 export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
   process: p,
   onKill,
@@ -130,7 +136,7 @@ export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
             </div>
             <div className="proc-spec-item">
               <span className="proc-spec-label">CPU USAGE</span>
-              <span className="proc-spec-val font-mono" style={{ color: isHighCpu ? 'var(--red)' : isWarnCpu ? 'var(--yellow)' : 'inherit' }}>
+              <span className="proc-spec-val font-mono" style={{ color: getCpuUsageColor(isHighCpu, isWarnCpu) }}>
                 {cpuDisplay}
               </span>
             </div>
