@@ -39,8 +39,8 @@ export function buildSparkPaths(
   const pad = h * 0.08;
 
   const pts = buf.map((v, i) => ({
-    x: parseFloat(((i / (buf.length - 1)) * w).toFixed(2)),
-    y: parseFloat((pad + (1 - (v - min) / range) * (h - pad * 2)).toFixed(2)),
+    x: Number.parseFloat(((i / (buf.length - 1)) * w).toFixed(2)),
+    y: Number.parseFloat((pad + (1 - (v - min) / range) * (h - pad * 2)).toFixed(2)),
   }));
 
   const t = 0.4;

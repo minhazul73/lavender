@@ -196,11 +196,7 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
           <div className="interfaces-grid">
             {filteredInterfaces.map((iface) => {
               const isUp = iface.is_up ?? ((iface.state || '').toUpperCase() === 'UP');
-              const isDefault = iface.is_default;
-              const mac = iface.mac;
-              const mtu = iface.mtu;
-              const speed = iface.speed;
-              const stats = iface.stats;
+              const { is_default: isDefault, mac, mtu, speed, stats } = iface;
               const hasErrors = stats && ((stats.rx_errors ?? 0) > 0 || (stats.tx_errors ?? 0) > 0);
 
               // Extract all IPv4 and IPv6 addresses

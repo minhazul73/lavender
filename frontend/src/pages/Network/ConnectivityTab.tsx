@@ -222,7 +222,7 @@ export const ConnectivityTab: React.FC<ConnectivityTabProps> = ({
               <select
                 className="form-input ping-select"
                 value={pingCount}
-                onChange={(e) => setPingCount(parseInt(e.target.value, 10))}
+                onChange={(e) => setPingCount(Number.parseInt(e.target.value, 10))}
                 disabled={pingLoading}
               >
                 <option value={2}>2 pkts</option>

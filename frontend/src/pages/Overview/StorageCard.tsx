@@ -39,7 +39,7 @@ export const StorageCard: React.FC<StorageCardProps> = ({ disks }) => {
                 const pct =
                   typeof d.pct_num === 'number'
                     ? d.pct_num
-                    : parseInt(String(d.use_pct || d.use_percent || '0').replace('%', ''), 10) || 0;
+                    : Number.parseInt(String(d.use_pct || d.use_percent || '0').replace('%', ''), 10) || 0;
                 const mount = d.mount || d.mount_point || '/';
                 const mountDisplay = mount === '/' ? 'System (/)' : mount;
                 const icon = d.is_external ? '💾' : '📁';

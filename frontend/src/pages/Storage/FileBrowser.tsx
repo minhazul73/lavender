@@ -472,7 +472,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
               const fs = d.filesystem || d.fs || 'unknown';
               const isActive = Boolean(currentPath && mount && (currentPath === mount || currentPath.startsWith(mount + '/')));
               const isSystemMount = mount === '/' || mount.startsWith('/sys') || mount.startsWith('/proc') || mount.startsWith('/dev') || mount.startsWith('/boot') || mount.startsWith('/run');
-              const pct = typeof d.pct_num === 'number' ? d.pct_num : parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
+              const pct = typeof d.pct_num === 'number' ? d.pct_num : Number.parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
               const usePercent = d.use_percent || d.use_pct || (typeof d.pct_num === 'number' ? `${d.pct_num}%` : `${pct}%`);
 
               return (

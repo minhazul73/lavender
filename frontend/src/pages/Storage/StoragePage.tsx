@@ -163,7 +163,7 @@ export const StoragePage: React.FC = () => {
                 const pct =
                   typeof d.pct_num === 'number'
                     ? d.pct_num
-                    : parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
+                    : Number.parseInt(String(d.use_percent || d.use_pct || '0').replace('%', ''), 10) || 0;
                 const mount = d.mount_point || d.mount || '/';
                 const filesystem = d.filesystem || d.fs || 'unknown';
                 const available = d.available || d.avail || '—';

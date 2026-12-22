@@ -34,8 +34,8 @@ export const Sparkline: React.FC<SparklineProps> = ({
     const pad = height * 0.1;
 
     const pts = data.map((v, i) => ({
-      x: parseFloat(((i / (data.length - 1)) * width).toFixed(2)),
-      y: parseFloat((pad + (1 - (v - min) / range) * (height - pad * 2)).toFixed(2)),
+      x: Number.parseFloat(((i / (data.length - 1)) * width).toFixed(2)),
+      y: Number.parseFloat((pad + (1 - (v - min) / range) * (height - pad * 2)).toFixed(2)),
     }));
 
     const t = 0.4; // Catmull-Rom tension
