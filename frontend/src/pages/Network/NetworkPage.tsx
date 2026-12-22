@@ -21,6 +21,7 @@ import { InterfacesTab } from './InterfacesTab';
 import { WifiTab } from './WifiTab';
 import { DnsTab } from './DnsTab';
 import { ConnectivityTab } from './ConnectivityTab';
+import { getNetworkStatusSubtext } from './networkUtils';
 import { useNetworkData } from './useNetworkData';
 
 type TabType = 'interfaces' | 'wifi' | 'dns' | 'connectivity';
@@ -228,11 +229,7 @@ export const NetworkPage: React.FC = () => {
             <span className="net-metric-label">Status</span>
             <span className="net-metric-value">{isOnline ? 'Online' : 'Disconnected'}</span>
             <span className="net-metric-sub">
-              {isOnline
-                ? summary?.wifi_connected && summary.wifi_ssid
-                  ? `Wi-Fi: ${summary.wifi_ssid}${summary.wifi_signal ? ` (${summary.wifi_signal}%)` : ''}`
-                  : `${summary?.primary_type || 'Ethernet'} active`
-                : 'No default route'}
+              {getNetworkStatusSubtext(isOnline, summary)}
             </span>
           </div>
         </div>

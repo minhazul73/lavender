@@ -1,6 +1,7 @@
 import React from 'react';
 import { Globe, RefreshCw, Terminal, Copy, Check } from 'lucide-react';
 import type { DnsServerItem, DnsQueryResponse, NetworkSummaryResponse } from '../../api/types/network';
+import { getDnsLatencyClass, getDnsProviderBadgeClass } from './networkUtils';
 
 export interface DnsTabProps {
   dnsServers: DnsServerItem[];
@@ -67,16 +68,7 @@ export const DnsTab: React.FC<DnsTabProps> = ({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {dnsServers.map((s, idx) => {
-                const isGoogle = s.provider.includes('Google');
-                const isCloudflare = s.provider.includes('Cloudflare');
-                const isQuad9 = s.provider.includes('Quad9');
-                const badgeClass = isGoogle
-                  ? 'provider-google'
-                  : isCloudflare
-                  ? 'provider-cloudflare'
-                  : isQuad9
-                  ? 'provider-quad9'
-                  : '';
+                const badgeClass = getDnsProviderBadgeClass(s.provider);
 
                 return (
                   <div key={`dns-srv-${idx}`} className="dns-server-card">
@@ -196,8 +188,36 @@ export const DnsTab: React.FC<DnsTabProps> = ({
           </div>
 
           {/* Query Result */}
-          {dnsResult ? (
-            dnsResult.success ? (
+          {(() => {
+            if (!dnsResult) {
+              return (
+                <div style={{ marginTop: '12px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  Click Resolve to test resolution speed and retrieve A / AAAA records.
+                </div>
+              );
+            }
+            if (!dnsResult.success) {
+              return (
+                <div
+                  style={{
+                    background: 'rgba(239, 68, 68, 0.08)',
+                    border: '1px solid rgba(239, 68, 68, 0.3)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '12px 14px',
+                    marginTop: '12px',
+                  }}
+                >
+                  <div style={{ color: 'var(--red)', fontWeight: 600, fontSize: '0.88rem' }}>
+                    ✗ DNS Resolution Failed
+                  </div>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '4px 0 0 0' }}>
+                    {dnsResult.error || 'Domain could not be resolved by upstream resolvers.'}
+                  </p>
+                </div>
+              );
+            }
+            const latencyMs = dnsResult.time_ms ?? dnsResult.latency_ms ?? 0;
+            return (
               <div
                 style={{
                   background: 'rgba(16, 185, 129, 0.06)',
@@ -219,16 +239,8 @@ export const DnsTab: React.FC<DnsTabProps> = ({
                 >
                   <strong style={{ color: 'var(--green)', fontSize: '0.88rem' }}>
                     ✓ Resolved in{' '}
-                    <span
-                      className={`font-mono ${
-                        (dnsResult.time_ms ?? dnsResult.latency_ms ?? 0) < 50
-                          ? 'text-green'
-                          : (dnsResult.time_ms ?? dnsResult.latency_ms ?? 0) < 150
-                          ? 'text-yellow'
-                          : 'text-red'
-                      }`}
-                    >
-                      {(dnsResult.time_ms ?? dnsResult.latency_ms ?? 0).toFixed(1)} ms
+                    <span className={`font-mono ${getDnsLatencyClass(latencyMs)}`}>
+                      {latencyMs.toFixed(1)} ms
                     </span>
                   </strong>
                   <span className="badge-type">
@@ -294,29 +306,8 @@ export const DnsTab: React.FC<DnsTabProps> = ({
                   </div>
                 )}
               </div>
-            ) : (
-              <div
-                style={{
-                  background: 'rgba(239, 68, 68, 0.08)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  borderRadius: 'var(--radius-sm)',
-                  padding: '12px 14px',
-                  marginTop: '12px',
-                }}
-              >
-                <div style={{ color: 'var(--red)', fontWeight: 600, fontSize: '0.88rem' }}>
-                  ✗ DNS Resolution Failed
-                </div>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', margin: '4px 0 0 0' }}>
-                  {dnsResult.error || 'Domain could not be resolved by upstream resolvers.'}
-                </p>
-              </div>
-            )
-          ) : (
-            <div style={{ marginTop: '12px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Click Resolve to test resolution speed and retrieve A / AAAA records.
-            </div>
-          )}
+            );
+          })()}
         </div>
       </div>
     </div>
