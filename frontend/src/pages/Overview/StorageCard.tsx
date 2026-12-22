@@ -3,6 +3,12 @@ import { Link } from 'react-router-dom';
 import { HardDrive } from 'lucide-react';
 import type { StorageDiskItem } from '../../api/types/storage';
 
+export function getStorageBarClass(pct: number): string {
+  if (pct > 90) return ' crit';
+  if (pct > 80) return ' warn';
+  return '';
+}
+
 export interface StorageCardProps {
   disks?: StorageDiskItem[];
 }
@@ -37,7 +43,7 @@ export const StorageCard: React.FC<StorageCardProps> = ({ disks }) => {
                 const mount = d.mount || d.mount_point || '/';
                 const mountDisplay = mount === '/' ? 'System (/)' : mount;
                 const icon = d.is_external ? '💾' : '📁';
-                const barClass = pct > 90 ? ' crit' : pct > 80 ? ' warn' : '';
+                const barClass = getStorageBarClass(pct);
                 const used = d.used || '?';
                 const total = d.size || '?';
                 const avail = d.avail || d.available || '?';
