@@ -51,7 +51,7 @@ export const OverviewPage: React.FC = () => {
           const updated = { ...prev };
           metricData.per_core_usage.forEach((c: { core: number; usage?: number | null }) => {
             const coreIdx = c.core;
-            const usage = c.usage !== null && c.usage !== undefined ? c.usage : 0;
+            const usage = c.usage ?? 0;
             const curr = updated[coreIdx] ? [...updated[coreIdx]] : [];
             curr.push(usage);
             if (curr.length > MAX_BUF) curr.shift();
@@ -162,7 +162,7 @@ export const OverviewPage: React.FC = () => {
                     {processes && processes.length > 0 ? (
                       processes.map((p) => {
                         const cpuVal = typeof p.cpu === 'number' ? `${p.cpu.toFixed(1)}s` : (p.cpu || '0.0s');
-                        const memKb = p.mem || 0;
+                        const memKb = p.mem ?? 0;
                         const memVal = memKb >= 1024 ? `${(memKb / 1024).toFixed(0)} MB` : `${memKb} kB`;
                         return (
                           <tr key={p.pid}>

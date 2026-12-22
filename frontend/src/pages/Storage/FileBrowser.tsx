@@ -115,7 +115,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
       setError(null);
 
       // Determine path: use supplied targetPath, or fall back to currentPathRef.current, or empty string (for home)
-      const pathToFetch = targetPath !== undefined ? targetPath : currentPathRef.current;
+      const pathToFetch = targetPath ?? currentPathRef.current;
       const pathQuery = pathToFetch ? `path=${encodeURIComponent(pathToFetch)}&` : '';
       const hiddenQuery = `show_hidden=${showHidden}&`;
       const sortQuery = `sort_by=${sortBy}&order=${sortOrder}`;
@@ -134,7 +134,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
           total_items: res?.total_items ?? itemsList.length,
           total_dirs: res?.total_dirs ?? 0,
           total_files: res?.total_files ?? 0,
-          disk: res?.disk || {
+          disk: res?.disk ?? {
             total: 0, total_human: '—', used: 0, used_human: '—', free: 0, free_human: '—', use_pct: 0,
           },
           items: itemsList,
@@ -360,14 +360,14 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
   };
 
   // Filtered and sorted items
-  const items = fileData?.items || [];
+  const items = fileData?.items ?? [];
   const filteredItems = items.filter((item) =>
     item.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   // Compute selected size
   const selectedItemsList = items.filter((i) => selectedPaths.has(i.path));
-  const selectedSizeSum = selectedItemsList.reduce((acc, curr) => acc + (curr.size || 0), 0);
+  const selectedSizeSum = selectedItemsList.reduce((acc, curr) => acc + (curr.size ?? 0), 0);
 
   // Break current path into breadcrumb tokens
   const breadcrumbParts: { name: string; fullPath: string }[] = [];
@@ -608,7 +608,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
         <div className="file-status-bar">
           <div className="file-status-bar-group">
             <span>
-              {fileData?.total_items || 0} items ({fileData?.total_dirs || 0} folders, {fileData?.total_files || 0} files)
+              {fileData?.total_items ?? 0} items ({fileData?.total_dirs ?? 0} folders, {fileData?.total_files ?? 0} files)
             </span>
             {selectedPaths.size > 0 && (
               <span style={{ color: 'var(--lavender-300)' }}>

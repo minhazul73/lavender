@@ -88,7 +88,7 @@ export const NetworkPage: React.FC = () => {
   } = useNetworkData();
 
   // Raw data mapping
-  const rawInterfaces: NetworkInterfaceItem[] = data?.interfaces || [];
+  const rawInterfaces: NetworkInterfaceItem[] = data?.interfaces ?? [];
   const summary = data?.summary;
   const wifiInfo = data?.wifi;
   const dnsDetails = data?.dns_details;
@@ -132,9 +132,9 @@ export const NetworkPage: React.FC = () => {
         const matchesMac = (i.mac || '').toLowerCase().includes(q);
         const matchesIp =
           (i.ip || '').toLowerCase().includes(q) ||
-          (i.addresses || []).some((a) => a.toLowerCase().includes(q)) ||
-          (i.ipv4 || []).some((a) => a.address.toLowerCase().includes(q)) ||
-          (i.ipv6 || []).some((a) => a.address.toLowerCase().includes(q));
+          (i.addresses ?? []).some((a) => a.toLowerCase().includes(q)) ||
+          (i.ipv4 ?? []).some((a) => a.address.toLowerCase().includes(q)) ||
+          (i.ipv6 ?? []).some((a) => a.address.toLowerCase().includes(q));
         if (!matchesName && !matchesMac && !matchesIp) return false;
       }
 
@@ -169,7 +169,7 @@ export const NetworkPage: React.FC = () => {
     if (dnsDetails?.servers && dnsDetails.servers.length > 0) {
       return dnsDetails.servers;
     }
-    const upstreamIps = dnsDetails?.upstream_ips || data?.dns || [];
+    const upstreamIps = dnsDetails?.upstream_ips ?? data?.dns ?? [];
     return upstreamIps.map((ip, idx) => ({
       ip,
       provider: ip.startsWith('127.') ? 'Local Stub Resolver' : 'DNS Server',

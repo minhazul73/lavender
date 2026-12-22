@@ -201,14 +201,14 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
               const mtu = iface.mtu;
               const speed = iface.speed;
               const stats = iface.stats;
-              const hasErrors = stats && ((stats.rx_errors || 0) > 0 || (stats.tx_errors || 0) > 0);
+              const hasErrors = stats && ((stats.rx_errors ?? 0) > 0 || (stats.tx_errors ?? 0) > 0);
 
               // Extract all IPv4 and IPv6 addresses
               const ipv4Addrs = getInterfaceIpv4Addresses(iface);
 
               const ipv6Addrs = iface.ipv6 && iface.ipv6.length > 0
                 ? iface.ipv6
-                : (iface.addresses || [])
+                : (iface.addresses ?? [])
                     .filter((a) => a.includes(':'))
                     .map((a) => ({ address: a.split('/')[0], cidr: a }));
 
@@ -290,8 +290,8 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
                       <div className="iface-row">
                         <span className="label">Packets:</span>
                         <span className="value" style={{ fontSize: '11px' }}>
-                          ↓ {(stats.rx_packets || 0).toLocaleString()} &nbsp; ↑{' '}
-                          {(stats.tx_packets || 0).toLocaleString()}
+                          ↓ {(stats.rx_packets ?? 0).toLocaleString()} &nbsp; ↑{' '}
+                          {(stats.tx_packets ?? 0).toLocaleString()}
                         </span>
                       </div>
                     )}
@@ -300,7 +300,7 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
                       <div className="iface-row" style={{ color: 'var(--red)' }}>
                         <span className="label" style={{ color: 'var(--red)' }}>Packet Errors:</span>
                         <span className="value" style={{ color: 'var(--red)' }}>
-                          RX: {stats?.rx_errors || 0} / TX: {stats?.tx_errors || 0}
+                          RX: {stats?.rx_errors ?? 0} / TX: {stats?.tx_errors ?? 0}
                         </span>
                       </div>
                     )}
@@ -377,7 +377,7 @@ export const InterfacesTab: React.FC<InterfacesTabProps> = ({
                   const isUp = iface.is_up ?? ((iface.state || '').toUpperCase() === 'UP');
                   const ips = [
                     ...(iface.ipv4?.map((a) => a.cidr) || (iface.ip ? [iface.ip] : [])),
-                    ...(iface.ipv6?.map((a) => a.cidr) || []),
+                    ...(iface.ipv6?.map((a) => a.cidr) ?? []),
                   ];
 
                   return (

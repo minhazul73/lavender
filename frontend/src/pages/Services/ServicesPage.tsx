@@ -29,11 +29,11 @@ function getServiceActiveClass(active: string): string {
 export const ServicesPage: React.FC = () => {
   const { addToast } = useToast();
   const fetchServices = useCallback(
-    () => api.get<ServicesListResponse>('/api/system/services').then((r) => r.services || []),
+    () => api.get<ServicesListResponse>('/api/system/services').then((r) => r.services ?? []),
     [],
   );
   const { data: rawServices, loading, refreshing, refresh, error } = useAsyncData(fetchServices);
-  const services = useMemo<ServiceItem[]>(() => rawServices || [], [rawServices]);
+  const services = useMemo<ServiceItem[]>(() => rawServices ?? [], [rawServices]);
 
   useEffect(() => {
     if (error) {

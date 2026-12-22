@@ -232,11 +232,11 @@ export const WifiTab: React.FC<WifiTabProps> = ({
                           </td>
                           <td className="nearby-cell-signal">
                             <div className="nearby-signal-wrap">
-                              <span className="font-mono nearby-signal-num">{net.signal || 0}%</span>
+                              <span className="font-mono nearby-signal-num">{net.signal ?? 0}%</span>
                               <div className="progress-bar-outer nearby-signal-bar">
                                 <div
                                   className="progress-bar-inner"
-                                  style={{ width: `${Math.min(100, Math.max(0, net.signal || 0))}%` }}
+                                  style={{ width: `${Math.min(100, Math.max(0, net.signal ?? 0))}%` }}
                                 />
                               </div>
                             </div>

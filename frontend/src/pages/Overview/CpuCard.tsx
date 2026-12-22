@@ -90,7 +90,7 @@ export const CpuCard: React.FC<CpuCardProps> = ({ cpu, coreBuffers }) => {
           {Array.from({ length: cpuCount }).map((_, i) => {
             const coreUsageObj = perCoreUsage?.find((c) => c.core === i);
             const usageVal = coreUsageObj?.usage ?? getFallbackCoreUsage(i);
-            const buf = coreBuffers[i] || [usageVal, usageVal];
+            const buf = coreBuffers[i] ?? [usageVal, usageVal];
 
             return (
               <CpuCoreMicroTile

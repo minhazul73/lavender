@@ -323,14 +323,14 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                           </td>
                           <td>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', maxWidth: '240px' }}>
-                              {(u.groups || []).slice(0, 3).map((g) => (
+                              {(u.groups ?? []).slice(0, 3).map((g) => (
                                 <span key={g} className="group-tag" style={{ fontSize: '10px' }}>
                                   {g}
                                 </span>
                               ))}
-                              {(u.groups || []).length > 3 && (
+                              {(u.groups ?? []).length > 3 && (
                                 <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                                  +{u.groups.length - 3}
+                                  +{(u.groups ?? []).length - 3}
                                 </span>
                               )}
                             </div>

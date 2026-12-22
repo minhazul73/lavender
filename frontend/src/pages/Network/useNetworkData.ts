@@ -108,7 +108,7 @@ export function useNetworkData(): NetworkDataState {
       setData(res);
 
       // Pre-populate scanned networks if wifi info has nearby or networks
-      const nearbyNets = res.wifi?.nearby || res.wifi?.networks || [];
+      const nearbyNets = res.wifi?.nearby ?? res.wifi?.networks ?? [];
       if (nearbyNets.length > 0) {
         setScannedNetworks(nearbyNets);
       }
@@ -130,7 +130,7 @@ export function useNetworkData(): NetworkDataState {
     setWifiScanning(true);
     try {
       const res = await api.post<{ networks: WifiNetworkItem[] }>('/api/network/wifi-scan');
-      const list = res.networks || [];
+      const list = res.networks ?? [];
       setScannedNetworks(list);
       addToast(`Found ${list.length} wireless networks`, 'info');
     } catch (err: unknown) {
@@ -253,7 +253,7 @@ export function useNetworkData(): NetworkDataState {
       const res = await api.get<DnsQueryResponse>('/api/network/dns-query?domain=google.com');
       if (res.success) {
         const timeMs = res.time_ms ?? res.latency_ms ?? 0;
-        const count = res.count ?? (res.ipv4?.length || 0) + (res.ipv6?.length || 0);
+        const count = res.count ?? (res.ipv4?.length ?? 0) + (res.ipv6?.length ?? 0);
         setHealthChecks((prev) => ({
           ...prev,
           dns: {

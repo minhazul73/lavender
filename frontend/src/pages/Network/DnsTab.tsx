@@ -244,7 +244,7 @@ export const DnsTab: React.FC<DnsTabProps> = ({
                     </span>
                   </strong>
                   <span className="badge-type">
-                    {dnsResult.count ?? (dnsResult.ipv4?.length || 0) + (dnsResult.ipv6?.length || 0)} answers
+                    {dnsResult.count ?? (dnsResult.ipv4?.length ?? 0) + (dnsResult.ipv6?.length ?? 0)} answers
                   </span>
                 </div>
 

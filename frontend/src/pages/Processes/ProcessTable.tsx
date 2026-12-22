@@ -102,7 +102,7 @@ export const ProcessTable: React.FC<ProcessTableProps> = ({
 
             // Memory display
             const memFormatted = formatMemKb(p.mem);
-            const memPct = p.mem_pct != null ? p.mem_pct : undefined;
+            const memPct = p.mem_pct ?? undefined;
             const isHighMem = (memPct && memPct > 15) || p.mem > 500000;
             const isWarnMem = (memPct && memPct > 7) || p.mem > 150000;
 

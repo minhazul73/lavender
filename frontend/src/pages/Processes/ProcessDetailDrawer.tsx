@@ -51,7 +51,7 @@ export const ProcessDetailDrawer: React.FC<ProcessDetailDrawerProps> = ({
   const isWarnCpu = p.cpu > 10;
 
   const memFormatted = formatMemKb(p.mem);
-  const memPct = p.mem_pct != null ? p.mem_pct : undefined;
+  const memPct = p.mem_pct ?? undefined;
 
   let stateIndicator = 'status-inactive';
   let stateText = p.stat || '—';

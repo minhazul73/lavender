@@ -73,7 +73,7 @@ export const PackagesPage: React.FC = () => {
       const res = await api.get<{ results: PackageItem[] }>(
         `/api/packages/search?query=${encodeURIComponent(searchQuery.trim())}`
       );
-      setSearchResults(res.results || []);
+      setSearchResults(res.results ?? []);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Search failed';
       addToast(msg, 'error');
@@ -147,7 +147,7 @@ export const PackagesPage: React.FC = () => {
       .slice(0, 100);
   }, [data?.installed, installedFilter]);
 
-  const upgradableList = data?.upgradable || [];
+  const upgradableList = data?.upgradable ?? [];
 
   return (
     <div className="packages-page">

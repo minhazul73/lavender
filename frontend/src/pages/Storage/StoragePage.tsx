@@ -70,7 +70,7 @@ export const StoragePage: React.FC = () => {
     }
   };
 
-  const disks = data?.disks || [];
+  const disks = data?.disks ?? [];
 
   return (
     <div className="file-browser-container">
