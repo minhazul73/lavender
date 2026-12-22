@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FileText, RefreshCw, Copy, Check } from 'lucide-react';
+import { formatServiceLogsBody } from '../../utils/services';
 
 export interface ServiceLogsModalProps {
   unit: string;
@@ -7,12 +8,6 @@ export interface ServiceLogsModalProps {
   loading: boolean;
   onClose: () => void;
   onRefresh: () => void;
-}
-
-function formatServiceLogsBody(loading: boolean, logs: string[]): string {
-  if (loading) return 'Fetching journalctl log entries…';
-  if (logs.length > 0) return logs.join('\n');
-  return 'No journal entries found for this service.';
 }
 
 export const ServiceLogsModal: React.FC<ServiceLogsModalProps> = ({

@@ -5,13 +5,8 @@ import { useToast } from '../../context/ToastContext';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { CustomSelect, SelectOption } from '../../components/common/CustomSelect';
 import { Activity, Search, RefreshCw, Layers, Clock } from 'lucide-react';
+import { getMemoryBarTone } from '../../utils/processes';
 import { ProcessTable } from './ProcessTable';
-
-function getMemoryBarTone(memPercent: number): string {
-  if (memPercent > 85) return 'crit';
-  if (memPercent > 70) return 'warn';
-  return '';
-}
 
 export const ProcessesPage: React.FC = () => {
   const { addToast } = useToast();

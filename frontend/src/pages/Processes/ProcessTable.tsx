@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronDown, ArrowUpDown } from 'lucide-react';
 import type { ProcessItem } from '../../api/types/processes';
 import { formatMemKb } from '../../utils/formatters';
+import { getMetricTierClass } from '../../utils/processes';
 import { ProcessDetailDrawer, parseCommand } from './ProcessDetailDrawer';
 
 export interface ProcessTableProps {
@@ -15,12 +16,6 @@ export interface ProcessTableProps {
   onKill: (process: ProcessItem) => void;
   onCopy: (text: string, key: string) => void;
   copiedKey: string | null;
-}
-
-function getMetricTierClass(isHigh: boolean, isWarn: boolean): string {
-  if (isHigh) return 'crit';
-  if (isWarn) return 'warn';
-  return '';
 }
 
 export const ProcessTable: React.FC<ProcessTableProps> = ({

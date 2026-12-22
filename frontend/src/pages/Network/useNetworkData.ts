@@ -6,8 +6,8 @@ import type {
   WifiNetworkItem,
   PingResponse,
   DnsQueryResponse,
+  HealthCheckState,
 } from '../../api/types/network';
-import type { HealthCheckState } from './ConnectivityTab';
 
 export interface NetworkDataState {
   data: NetworkSummaryResponse | null;

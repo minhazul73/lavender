@@ -2,25 +2,12 @@ import React, { useState } from 'react';
 import {
   Server, Activity, Cpu, Layers, RotateCw, Square, Play, FileText, Copy, Check
 } from 'lucide-react';
-
-export interface ServiceDetailData {
-  name: string;
-  user: boolean;
-  output: string;
-  error?: string;
-  active: boolean;
-  active_state: string;
-  sub_state: string;
-  description: string;
-  unit_file_state: string;
-  since: string;
-  tasks: string;
-  main_pid: number | null;
-  process_name: string;
-  memory: string;
-  cpu: string;
-  docs: string;
-}
+import type { ServiceDetailData } from '../../api/types/services';
+import {
+  getServiceSinceLabel,
+  getServiceStateLabel,
+  getServiceStateTone,
+} from '../../utils/services';
 
 export interface ServiceDetailModalProps {
   service: { name: string; isUser: boolean };
@@ -29,26 +16,6 @@ export interface ServiceDetailModalProps {
   onClose: () => void;
   onAction: (action: 'start' | 'stop' | 'restart') => void;
   onViewLogs: (unit: string) => void;
-}
-
-function getServiceStateTone(detail: ServiceDetailData): 'active' | 'failed' | 'inactive' {
-  if (detail.active) return 'active';
-  if (detail.active_state === 'failed') return 'failed';
-  return 'inactive';
-}
-
-function getServiceStateLabel(detail: ServiceDetailData): string {
-  if (detail.active_state) {
-    return detail.active_state.charAt(0).toUpperCase() + detail.active_state.slice(1);
-  }
-  return detail.active ? 'Active' : 'Inactive';
-}
-
-function getServiceSinceLabel(detail: ServiceDetailData): string {
-  if (detail.since) {
-    return detail.since.split(';')[1]?.trim() || detail.since;
-  }
-  return detail.active ? 'Operational' : 'Not running';
 }
 
 export const ServiceDetailModal: React.FC<ServiceDetailModalProps> = ({

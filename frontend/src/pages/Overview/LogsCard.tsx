@@ -2,12 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import { formatLogTime } from '../../utils/formatters';
-
-export function getLogDotColor(level: string): string {
-  if (level === 'error') return 'var(--red)';
-  if (level === 'warning') return 'var(--yellow)';
-  return 'var(--green)';
-}
+import { getLogDotColor } from '../../utils/overview';
 
 export interface LogsCardProps {
   recentLogs: Array<any>;

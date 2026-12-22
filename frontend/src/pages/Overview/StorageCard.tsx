@@ -2,12 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { HardDrive } from 'lucide-react';
 import type { StorageDiskItem } from '../../api/types/storage';
-
-export function getStorageBarClass(pct: number): string {
-  if (pct > 90) return ' crit';
-  if (pct > 80) return ' warn';
-  return '';
-}
+import { getStorageBarClass } from '../../utils/overview';
 
 export interface StorageCardProps {
   disks?: StorageDiskItem[];

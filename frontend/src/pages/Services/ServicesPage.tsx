@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { api } from '../../api/client';
-import { ServiceItem, ServicesListResponse } from '../../api/types/services';
+import { ServiceDetailData, ServiceItem, ServicesListResponse } from '../../api/types/services';
+import { formatLogEntry, getServiceActiveClass } from '../../utils/services';
 import { useToast } from '../../context/ToastContext';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
@@ -9,22 +10,8 @@ import {
   RefreshCw,
   RotateCw,
 } from 'lucide-react';
-import { ServiceDetailModal, ServiceDetailData } from './ServiceDetailModal';
+import { ServiceDetailModal } from './ServiceDetailModal';
 import { ServiceLogsModal } from './ServiceLogsModal';
-
-function formatLogEntry(item: unknown): string {
-  if (typeof item === 'object' && item !== null) {
-    const msg = (item as Record<string, unknown>).message;
-    return msg ? String(msg) : JSON.stringify(item);
-  }
-  return String(item);
-}
-
-function getServiceActiveClass(active: string): string {
-  if (active === 'active') return 'status-active';
-  if (active === 'failed') return 'status-failed';
-  return 'status-inactive';
-}
 
 export const ServicesPage: React.FC = () => {
   const { addToast } = useToast();

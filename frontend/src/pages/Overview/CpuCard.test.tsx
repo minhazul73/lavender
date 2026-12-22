@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { CpuCard } from './CpuCard';
+import { LogsCard } from './LogsCard';
+import { StorageCard } from './StorageCard';
 import {
-  CpuCard,
   getCoreUsageClass,
   getFallbackCoreUsage,
   getLoadColor,
-} from './CpuCard';
-import { LogsCard, getLogDotColor } from './LogsCard';
-import { StorageCard, getStorageBarClass } from './StorageCard';
+  getLogDotColor,
+  getStorageBarClass,
+} from '../../utils/overview';
 
 describe('CpuCard helpers', () => {
   it('maps core usage percentages to expected class suffixes', () => {

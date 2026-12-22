@@ -1,13 +1,7 @@
 import React from 'react';
 import { ShieldCheck, RefreshCw, Server, Globe, Activity } from 'lucide-react';
-import type { PingResponse, NetworkSummaryResponse } from '../../api/types/network';
+import type { PingResponse, NetworkSummaryResponse, HealthCheckState } from '../../api/types/network';
 import { formatLatencyMs, getHealthBadgeClass } from './networkUtils';
-
-export interface HealthCheckState {
-  status: 'untested' | 'testing' | 'success' | 'error';
-  badge: string;
-  message: string;
-}
 
 export interface ConnectivityTabProps {
   healthChecks: {

@@ -3,25 +3,7 @@ import { Link } from 'react-router-dom';
 import { Cpu } from 'lucide-react';
 import type { LiveTelemetryData } from '../../api/types/device';
 import { useSmoothCoreSparkline } from '../../hooks/useSmoothSparkline';
-
-export function getCoreUsageClass(usageVal: number): string {
-  if (usageVal > 85) return ' crit';
-  if (usageVal > 70) return ' warn';
-  return '';
-}
-
-export function getLoadColor(cpuLoad5: number): string {
-  if (cpuLoad5 > 7) return 'var(--red)';
-  if (cpuLoad5 > 3) return 'var(--yellow)';
-  return 'inherit';
-}
-
-export function getFallbackCoreUsage(coreIndex: number): number {
-  if (coreIndex === 7) return 28.6;
-  if (coreIndex === 2) return 5.3;
-  if (coreIndex === 4 || coreIndex === 5) return 3.7;
-  return 0;
-}
+import { getCoreUsageClass, getFallbackCoreUsage, getLoadColor } from '../../utils/overview';
 
 const CpuCoreMicroTile: React.FC<{
   coreIndex: number;

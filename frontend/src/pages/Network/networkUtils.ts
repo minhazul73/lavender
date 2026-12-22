@@ -1,5 +1,8 @@
-import type { NetworkInterfaceItem, NetworkSummaryResponse } from '../../api/types/network';
-import type { HealthCheckState } from './ConnectivityTab';
+import type {
+  HealthCheckState,
+  NetworkInterfaceItem,
+  NetworkSummaryResponse,
+} from '../../api/types/network';
 
 export function getHealthBadgeClass(status: HealthCheckState['status']): string {
   if (status === 'success') return 'status-active';

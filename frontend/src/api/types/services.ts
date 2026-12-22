@@ -16,3 +16,22 @@ export interface ServicesListResponse {
   count: number;
 }
 
+export interface ServiceDetailData {
+  name: string;
+  user: boolean;
+  output: string;
+  error?: string;
+  active: boolean;
+  active_state: string;
+  sub_state: string;
+  description: string;
+  unit_file_state: string;
+  since: string;
+  tasks: string;
+  main_pid: number | null;
+  process_name: string;
+  memory: string;
+  cpu: string;
+  docs: string;
+}
+
