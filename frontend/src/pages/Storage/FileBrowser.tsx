@@ -25,6 +25,7 @@ import {
 import { FileBreadcrumbs, getBookmarkIcon } from './FileBreadcrumbs';
 import { FileToolbar } from './FileToolbar';
 import { FileListTable } from './FileListTable';
+import { getDiskUsageTone } from './storageUtils';
 
 interface FileBrowserProps {
   disks: StorageDiskItem[];
@@ -523,7 +524,7 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
 
                   <div className="progress-bar-outer" style={{ height: '4px', marginTop: '6px' }}>
                     <div
-                      className={`progress-bar-inner ${pct > 85 ? 'crit' : pct > 70 ? 'warn' : ''}`}
+                      className={`progress-bar-inner ${getDiskUsageTone(pct)}`}
                       style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
                     />
                   </div>
@@ -624,24 +625,32 @@ export const FileBrowser: React.FC<FileBrowserProps> = ({
             )}
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              {fileData?.is_writable ? (
-                <>
-                  <Unlock size={12} color="var(--green)" />
-                  <span style={{ color: 'var(--green)' }}>Writable</span>
-                </>
-              ) : (session?.is_admin || isElevated) ? (
-                <>
-                  <Unlock size={12} color="var(--purple)" />
-                  <span className="badge badge-lavender" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>
-                    Root (Admin Write)
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Lock size={12} color="#fbbf24" />
-                  <span style={{ color: '#fbbf24' }}>Read-Only</span>
-                </>
-              )}
+              {(() => {
+                if (fileData?.is_writable) {
+                  return (
+                    <>
+                      <Unlock size={12} color="var(--green)" />
+                      <span style={{ color: 'var(--green)' }}>Writable</span>
+                    </>
+                  );
+                }
+                if (session?.is_admin || isElevated) {
+                  return (
+                    <>
+                      <Unlock size={12} color="var(--purple)" />
+                      <span className="badge badge-lavender" style={{ fontSize: '0.68rem', padding: '1px 5px' }}>
+                        Root (Admin Write)
+                      </span>
+                    </>
+                  );
+                }
+                return (
+                  <>
+                    <Lock size={12} color="#fbbf24" />
+                    <span style={{ color: '#fbbf24' }}>Read-Only</span>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
