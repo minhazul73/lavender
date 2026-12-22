@@ -127,4 +127,57 @@ describe('PackagesPage', () => {
     expect(screen.getByText('Interactive process viewer')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Install$/i })).toBeInTheDocument();
   });
+
+  it('renders installed tab rows and empty filtered state', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue(mockPackagesData);
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <PackagesPage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    await screen.findByText('Alpine Package Keeper');
+
+    fireEvent.click(screen.getByRole('button', { name: /Installed/i }));
+    expect(await screen.findByText('busybox')).toBeInTheDocument();
+
+    const filterInput = screen.getByPlaceholderText(/Filter installed/i);
+    fireEvent.change(filterInput, { target: { value: 'nonexistent-pkg' } });
+    expect(await screen.findByText('No installed packages matching query.')).toBeInTheDocument();
+  });
+
+  it('handles search fallback values and opens install confirmation modal', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+      if (url.includes('/search')) {
+        return Promise.resolve({
+          results: [{ name: 'jq', installed: false }],
+        });
+      }
+      return Promise.resolve(mockPackagesData);
+    });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <PackagesPage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    await screen.findByText('Alpine Package Keeper');
+
+    fireEvent.change(screen.getByPlaceholderText(/search online repositories/i), {
+      target: { value: 'jq' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Search Repos/i }));
+
+    expect(await screen.findByText('jq')).toBeInTheDocument();
+    expect(screen.getByText('Not installed')).toBeInTheDocument();
+    expect(screen.getByText('Available')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Install$/i }));
+    expect(await screen.findByText(/INSTALL Package/i)).toBeInTheDocument();
+  });
 });

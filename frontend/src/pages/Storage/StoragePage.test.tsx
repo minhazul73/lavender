@@ -123,4 +123,57 @@ describe('StoragePage', () => {
     expect(screen.getAllByText('/dev/mmcblk1p1').length).toBeGreaterThan(0);
     expect(screen.getAllByText('16%').length).toBeGreaterThan(0);
   });
+
+  it('shows empty state on disks tab when no storage devices are returned', async () => {
+    (api.get as ReturnType<typeof vi.fn>).mockResolvedValue({ disks: [] });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <StoragePage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    const disksTab = await screen.findByRole('button', { name: /Partitions & Disks/i });
+    act(() => {
+      fireEvent.click(disksTab);
+    });
+
+    expect(await screen.findByText('No storage devices detected.')).toBeInTheDocument();
+  });
+
+  it('renders disks tab loading state and partition cards without numeric pct_num', async () => {
+    let resolveGet!: (v: unknown) => void;
+    (api.get as ReturnType<typeof vi.fn>).mockImplementation(
+      () =>
+        new Promise((res) => {
+          resolveGet = res;
+        })
+    );
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <StoragePage />
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Partitions & Disks/i }));
+    expect(screen.getByText('Inspecting mounted filesystems…')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveGet({
+        disks: [
+          { mount_point: '/data', filesystem: '/dev/sdb1', size: '50G', used: '10G', available: '40G', use_percent: '20%' },
+          { mount_point: '/var', filesystem: '/dev/sdc1', size: '50G', used: '0G', available: '50G' },
+        ],
+      });
+    });
+
+    expect((await screen.findAllByText('/data')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('20%').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0%').length).toBeGreaterThan(0);
+  });
 });

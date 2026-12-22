@@ -517,5 +517,88 @@ describe('NetworkPage', () => {
         });
       }
     });
+
+    it('shows DNS failure state and handles empty search results and packet errors', async () => {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/dns-query')) {
+          return Promise.resolve({
+            domain: 'bad.invalid',
+            success: false,
+          });
+        }
+        return Promise.resolve({
+          ...mockNetworkData,
+          interfaces: [
+            {
+              ...mockNetworkData.interfaces[0],
+              stats: { rx_bytes: 10, tx_bytes: 20, rx_packets: 0, tx_packets: 0, rx_errors: 2, tx_errors: 1 },
+              ipv6: [{ address: 'fe80::1', cidr: 'fe80::1/64' }],
+            },
+          ],
+        });
+      });
+
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <NetworkPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      await screen.findByText('eth0');
+      expect(screen.getByText('RX: 2 / TX: 1')).toBeInTheDocument();
+
+      // Switch to compact table view to exercise ipv6 cidr branch
+      const tableBtn = screen.getByTitle(/Table View/i);
+      fireEvent.click(tableBtn);
+      expect(screen.getByText(/fe80::1\/64/)).toBeInTheDocument();
+
+      // Filter with no matches
+      fireEvent.change(screen.getByPlaceholderText(/Filter interfaces/i), {
+        target: { value: 'does-not-exist' },
+      });
+      expect(screen.getByText(/No network interfaces match the current filter/i)).toBeInTheDocument();
+
+      // Switch to DNS tab and trigger failure state
+      fireEvent.click(screen.getByRole('button', { name: /DNS/i }));
+      fireEvent.change(await screen.findByPlaceholderText(/e\.g\. google\.com/i), {
+        target: { value: 'bad.invalid' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Resolve$/i }));
+      expect(await screen.findByText(/DNS Resolution Failed/i)).toBeInTheDocument();
+      expect(screen.getByText(/Domain could not be resolved by upstream resolvers\./i)).toBeInTheDocument();
+    });
+
+    it('renders DNS success using latency_ms fallback without count', async () => {
+      (api.get as ReturnType<typeof vi.fn>).mockImplementation((url: string) => {
+        if (url.includes('/dns-query')) {
+          return Promise.resolve({
+            domain: 'fallback.test',
+            latency_ms: 82.4,
+            ipv4: ['1.2.3.4'],
+            success: true,
+          });
+        }
+        return Promise.resolve(mockNetworkData);
+      });
+
+      render(
+        <ToastProvider>
+          <MemoryRouter>
+            <NetworkPage />
+          </MemoryRouter>
+        </ToastProvider>
+      );
+
+      await screen.findByText('eth0');
+      fireEvent.click(screen.getByRole('button', { name: /DNS/i }));
+      fireEvent.change(await screen.findByPlaceholderText(/e\.g\. google\.com/i), {
+        target: { value: 'fallback.test' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^Resolve$/i }));
+      expect(await screen.findByText(/82\.4 ms/i)).toBeInTheDocument();
+      expect(screen.getByText(/1 answers/i)).toBeInTheDocument();
+    });
   });
 });
