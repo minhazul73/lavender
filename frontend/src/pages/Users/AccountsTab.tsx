@@ -32,6 +32,12 @@ export interface AccountsTabProps {
   setSelectedPassUser: (username: string) => void;
 }
 
+function getStorageFillTone(percentUsed: number): string {
+  if (percentUsed > 90) return 'danger';
+  if (percentUsed > 75) return 'warn';
+  return '';
+}
+
 export const AccountsTab: React.FC<AccountsTabProps> = ({
   humanUsers,
   systemUsers,
@@ -62,15 +68,22 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
       </div>
 
       {/* User Cards Grid */}
-      {loading ? (
-        <div className="card" style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Loading user accounts…
-        </div>
-      ) : humanUsers.length === 0 ? (
-        <div className="card" style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          No interactive human users detected in /etc/passwd.
-        </div>
-      ) : (
+      {(() => {
+        if (loading) {
+          return (
+            <div className="card" style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
+              Loading user accounts…
+            </div>
+          );
+        }
+        if (humanUsers.length === 0) {
+          return (
+            <div className="card" style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)' }}>
+              No interactive human users detected in /etc/passwd.
+            </div>
+          );
+        }
+        return (
         <div className="user-cards-grid">
           {humanUsers.map((u) => {
             const uname = getUsername(u);
@@ -140,13 +153,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                       </div>
                       <div className="user-storage-track">
                         <div
-                          className={`user-storage-fill ${
-                            storage.percent_used > 90
-                              ? 'danger'
-                              : storage.percent_used > 75
-                              ? 'warn'
-                              : ''
-                          }`}
+                          className={`user-storage-fill ${getStorageFillTone(storage.percent_used)}`}
                           style={{ width: `${Math.min(storage.percent_used, 100)}%` }}
                         />
                       </div>
@@ -228,7 +235,8 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             );
           })}
         </div>
-      )}
+        );
+      })()}
 
       {/* Collapsible System & Service Accounts Drawer */}
       <div className="card system-accounts-card" style={{ marginTop: '10px' }}>

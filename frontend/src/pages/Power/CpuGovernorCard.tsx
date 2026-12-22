@@ -22,6 +22,22 @@ interface GovernorProfileConfig {
   isAvailable: boolean;
 }
 
+function resolveBalancedGovernor(availableGovernors: string[]): string | null {
+  if (availableGovernors.includes('schedutil')) return 'schedutil';
+  if (availableGovernors.includes('ondemand')) return 'ondemand';
+  return null;
+}
+
+function getProfileActionLabel(
+  isActive: boolean,
+  isAvailable: boolean,
+  actionLabel: string
+): string {
+  if (isActive) return 'Currently Active';
+  if (isAvailable) return actionLabel;
+  return 'Not Supported';
+}
+
 export const CpuGovernorCard: React.FC<CpuGovernorCardProps> = ({
   activeGovernor,
   availableGovernors,
@@ -30,11 +46,7 @@ export const CpuGovernorCard: React.FC<CpuGovernorCardProps> = ({
 }) => {
   const isPowersaveAvail = availableGovernors.includes('powersave');
   const isPerfAvail = availableGovernors.includes('performance');
-  const balancedGov = availableGovernors.includes('schedutil')
-    ? 'schedutil'
-    : availableGovernors.includes('ondemand')
-    ? 'ondemand'
-    : null;
+  const balancedGov = resolveBalancedGovernor(availableGovernors);
 
   const profiles: GovernorProfileConfig[] = [
     {
@@ -161,15 +173,19 @@ export const CpuGovernorCard: React.FC<CpuGovernorCardProps> = ({
                   >
                     <Icon size={16} />
                   </div>
-                  {isActive ? (
-                    <span className={`badge ${p.activeBadgeClass}`}>Active</span>
-                  ) : p.isAvailable ? (
-                    <span className="badge">Available</span>
-                  ) : (
-                    <span className="badge" style={{ opacity: 0.5 }}>
-                      Unsupported
-                    </span>
-                  )}
+                  {(() => {
+                    if (isActive) {
+                      return <span className={`badge ${p.activeBadgeClass}`}>Active</span>;
+                    }
+                    if (p.isAvailable) {
+                      return <span className="badge">Available</span>;
+                    }
+                    return (
+                      <span className="badge" style={{ opacity: 0.5 }}>
+                        Unsupported
+                      </span>
+                    );
+                  })()}
                 </div>
                 <h4 style={{ margin: '0 0 6px 0', fontSize: '0.95rem', fontWeight: 600 }}>
                   {p.title} <span style={{ color: 'var(--text-muted)' }}>({p.id})</span>
@@ -192,7 +208,7 @@ export const CpuGovernorCard: React.FC<CpuGovernorCardProps> = ({
                   onClick={() => p.actualGov && onSelectGovernor(p.actualGov)}
                   style={{ width: '100%', fontSize: '0.85rem' }}
                 >
-                  {isActive ? 'Currently Active' : p.isAvailable ? p.actionLabel : 'Not Supported'}
+                  {getProfileActionLabel(isActive, p.isAvailable, p.actionLabel)}
                 </button>
               </div>
             </div>

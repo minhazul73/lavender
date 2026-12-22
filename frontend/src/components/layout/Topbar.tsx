@@ -8,6 +8,12 @@ interface TopbarProps {
   sseStatus?: 'connected' | 'connecting' | 'disconnected';
 }
 
+function getSseStatusColor(sseStatus: string): string {
+  if (sseStatus === 'connected') return 'var(--green)';
+  if (sseStatus === 'connecting') return 'var(--yellow)';
+  return 'var(--red)';
+}
+
 export const Topbar: React.FC<TopbarProps> = ({
   title,
   onToggleSidebar,
@@ -79,18 +85,8 @@ export const Topbar: React.FC<TopbarProps> = ({
               width: '7px',
               height: '7px',
               borderRadius: '50%',
-              background:
-                sseStatus === 'connected'
-                  ? 'var(--green)'
-                  : sseStatus === 'connecting'
-                  ? 'var(--yellow)'
-                  : 'var(--red)',
-              boxShadow:
-                sseStatus === 'connected'
-                  ? '0 0 8px var(--green)'
-                  : sseStatus === 'connecting'
-                  ? '0 0 8px var(--yellow)'
-                  : '0 0 8px var(--red)',
+              background: getSseStatusColor(sseStatus),
+              boxShadow: `0 0 8px ${getSseStatusColor(sseStatus)}`,
             }}
           />
           <span style={{ textTransform: 'capitalize', color: 'var(--text-secondary)' }}>

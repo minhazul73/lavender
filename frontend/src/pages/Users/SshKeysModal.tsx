@@ -48,13 +48,18 @@ export const SshKeysModal: React.FC<SshKeysModalProps> = ({
           <h4 style={{ fontSize: '0.9rem', marginBottom: '8px', color: 'var(--text-secondary)' }}>
             Installed Public Keys ({sshKeys.length})
           </h4>
-          {sshLoading ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Loading keys…</div>
-          ) : sshKeys.length === 0 ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '12px 0' }}>
-              No SSH keys configured for this user.
-            </div>
-          ) : (
+          {(() => {
+            if (sshLoading) {
+              return <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Loading keys…</div>;
+            }
+            if (sshKeys.length === 0) {
+              return (
+                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', padding: '12px 0' }}>
+                  No SSH keys configured for this user.
+                </div>
+              );
+            }
+            return (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
               {sshKeys.map((item, idx) => {
                 const rawKey = typeof item === 'object' && item !== null ? item.raw || item.preview : String(item);
@@ -93,7 +98,8 @@ export const SshKeysModal: React.FC<SshKeysModalProps> = ({
                 );
               })}
             </div>
-          )}
+            );
+          })()}
         </div>
 
         <form onSubmit={handleAddSshKey} style={{ borderTop: '1px solid var(--border)', paddingTop: '16px' }}>
