@@ -91,9 +91,10 @@ export const ServiceLogsModal: React.FC<ServiceLogsModalProps> = ({
               className="svc-btn-foot"
               onClick={onRefresh}
               disabled={loading}
+              aria-busy={loading}
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-              <span>Refresh</span>
+              <span>{loading ? 'Refreshing…' : 'Refresh'}</span>
             </button>
           </div>
           <div className="svc-foot-right">

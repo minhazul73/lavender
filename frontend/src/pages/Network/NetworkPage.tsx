@@ -210,11 +210,12 @@ export const NetworkPage: React.FC = () => {
           className="btn btn-secondary"
           onClick={() => loadNetwork(true)}
           disabled={loading || refreshing}
+          aria-busy={refreshing}
           style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           title="Refresh complete network state"
         >
           <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-          <span>Refresh</span>
+          <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
         </button>
       </div>
 

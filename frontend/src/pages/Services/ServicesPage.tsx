@@ -253,9 +253,10 @@ export const ServicesPage: React.FC = () => {
               className="btn btn-secondary services-refresh-btn"
               onClick={() => refresh()}
               disabled={loading || refreshing}
+              aria-busy={refreshing}
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-              <span>Refresh</span>
+              <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
           </div>
         </div>

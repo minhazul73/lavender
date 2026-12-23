@@ -375,9 +375,10 @@ export const ProcessesPage: React.FC = () => {
                 loadProcesses(true).catch(() => {});
               }}
               disabled={loading || refreshing}
+              aria-busy={refreshing}
             >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-              <span>Refresh</span>
+              <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
             </button>
           </div>
         </div>

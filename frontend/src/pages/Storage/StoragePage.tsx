@@ -116,10 +116,11 @@ export const StoragePage: React.FC = () => {
             className="btn btn-secondary storage-refresh-btn"
             onClick={() => loadStorage(true)}
             disabled={loading || refreshing}
+            aria-busy={refreshing}
             title="Refresh storage information"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-            <span>Refresh</span>
+            <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
         </div>
       </div>
