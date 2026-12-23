@@ -957,9 +957,15 @@
   border-radius: var(--radius-md);
   background: rgba(12, 26, 46, 0.4);
   border: 1px solid var(--border-subtle);
-  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   position: relative;
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-grid-card {
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
 }
 
 .file-grid-select-btn {
@@ -987,8 +993,13 @@
 .file-grid-card:hover {
   background: rgba(16, 34, 60, 0.7);
   border-color: var(--lavender-border);
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-grid-card:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .file-grid-card.selected {
