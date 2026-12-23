@@ -703,7 +703,7 @@
     padding: 2px 8px;
     border-radius: 9999px;
     letter-spacing: 0.02em;
-    transition: all 0.25s ease;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 .batt-badge-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 

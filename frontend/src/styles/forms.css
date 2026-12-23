@@ -205,7 +205,7 @@ select option:checked {
   font-size: 0.84rem;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .custom-select-option:hover {
