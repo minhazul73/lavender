@@ -74,24 +74,53 @@ function extractRootVars(css: string): Record<string, string> {
   return vars;
 }
 
+function resolveCssVar(value: string, vars: Record<string, string>): string {
+  let current = value.trim();
+  for (let i = 0; i < 5; i += 1) {
+    const match = /^var\(\s*(--[\w-]+)(?:\s*,\s*([^)]+))?\s*\)$/.exec(current);
+    if (!match) break;
+    current = (vars[match[1]] ?? match[2] ?? '').trim();
+  }
+  return current;
+}
+
+function getRuleDeclarations(
+  fileName: string,
+  targetSelector: string
+): Record<string, string> {
+  const clean = stripComments(readStylesheet(fileName));
+  for (const match of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = match[1]
+      .split(',')
+      .map((sel) => sel.trim().replace(/\s+/g, ' '));
+    if (!selectors.includes(targetSelector)) continue;
+    const decls: Record<string, string> = {};
+    for (const part of match[2].split(';')) {
+      const colonIdx = part.indexOf(':');
+      if (colonIdx === -1) continue;
+      const prop = part.slice(0, colonIdx).trim().toLowerCase();
+      const val = part
+        .slice(colonIdx + 1)
+        .replace(/\s*!important\s*$/i, '')
+        .trim();
+      if (prop) decls[prop] = val;
+    }
+    return decls;
+  }
+  throw new Error(`Selector "${targetSelector}" not found in ${fileName}`);
+}
+
 function parseColor(
   value: string,
   backdrop: [number, number, number]
 ): [number, number, number] {
   const hexMatch = /^#[0-9a-fA-F]{3,6}$/.exec(value);
-  if (hexMatch) {
-    return hexToRgb(value);
-  }
+  if (hexMatch) return hexToRgb(value);
   const rgbaMatch =
     /^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(value);
   if (rgbaMatch) {
     return blendRgba(
-      [
-        Number(rgbaMatch[1]),
-        Number(rgbaMatch[2]),
-        Number(rgbaMatch[3]),
-        Number(rgbaMatch[4]),
-      ],
+      [Number(rgbaMatch[1]), Number(rgbaMatch[2]), Number(rgbaMatch[3]), Number(rgbaMatch[4])],
       backdrop
     );
   }
@@ -102,9 +131,16 @@ describe('stylesheet accessibility and hygiene', () => {
   it('keeps braces balanced across all stylesheets', () => {
     for (const file of CSS_FILES) {
       const clean = stripComments(readStylesheet(file));
-      const opens = (clean.match(/\{/g) ?? []).length;
-      const closes = (clean.match(/\}/g) ?? []).length;
-      expect(opens, file).toBe(closes);
+      let depth = 0;
+      for (let i = 0; i < clean.length; i += 1) {
+        if (clean[i] === '{') {
+          depth += 1;
+        } else if (clean[i] === '}') {
+          expect(depth, `${file} unexpected closing brace at index ${i}`).toBeGreaterThan(0);
+          depth -= 1;
+        }
+      }
+      expect(depth, `${file} unclosed braces`).toBe(0);
     }
   });
 
@@ -119,20 +155,10 @@ describe('stylesheet accessibility and hygiene', () => {
       ['--bg-elevated', parseColor(vars['--bg-elevated'], primaryBg)],
       ['--bg-input', parseColor(vars['--bg-input'], primaryBg)],
     ];
-    const textTokens = [
-      '--text-primary',
-      '--text-secondary',
-      '--text-muted',
-      '--text-dim',
-    ];
-
-    for (const token of textTokens) {
+    for (const token of ['--text-primary', '--text-secondary', '--text-muted', '--text-dim']) {
       const fg = hexToRgb(vars[token]);
       for (const [surfaceName, bg] of surfaces) {
-        expect(
-          contrastRatio(fg, bg),
-          `${token} on ${surfaceName}`
-        ).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(fg, bg), `${token} on ${surfaceName}`).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
@@ -140,26 +166,29 @@ describe('stylesheet accessibility and hygiene', () => {
   it('meets WCAG AA contrast for accent badges and interactive states', () => {
     const vars = extractRootVars(readStylesheet('variables.css'));
     const cardBg = hexToRgb(vars['--bg-secondary']);
-    const pairs: Array<[string, string, string]> = [
-      ['.filter-pill.active', '#030712', vars['--accent']],
-      ['.batt-volt-range', 'rgba(255, 255, 255, 0.6)', vars['--bg-secondary']],
-      ['.btn-danger:hover', '#ffffff', '#dc2626'],
-      ['purple badge text', vars['--lavender-400'], vars['--purple-dim']],
-      ['blue badge text', '#60a5fa', vars['--blue-dim']],
-      ['red badge text', '#f87171', vars['--red-dim']],
+    const checks: Array<[string, string]> = [
+      ['live.css', '.filter-pill.active'],
+      ['live.css', '.batt-volt-range'],
+      ['components.css', '.btn-danger:hover:not(:disabled)'],
+      ['components.css', '.badge.system'],
+      ['live.css', '.dns-provider-badge.provider-google'],
+      ['live.css', '#sse-status.disconnected'],
     ];
-
-    for (const [label, fgRaw, bgRaw] of pairs) {
+    for (const [fileName, selector] of checks) {
+      const decls = getRuleDeclarations(fileName, selector);
+      const fgRaw = resolveCssVar(decls.color ?? '', vars);
+      const bgToken = decls.background ?? decls['background-color'];
+      const bgRaw = bgToken ? resolveCssVar(bgToken, vars) : vars['--bg-secondary'];
       const bg = parseColor(bgRaw, cardBg);
       const fg = parseColor(fgRaw, bg);
-      expect(contrastRatio(fg, bg), label).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(fg, bg), `${fileName} ${selector}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it('avoids generic transition-all declarations and tokens', () => {
     for (const file of CSS_FILES) {
       const clean = stripComments(readStylesheet(file));
-      expect(clean, file).not.toMatch(/transition[^;\n]*:\s*[^;\n]*\ball\b/);
+      expect(clean, file).not.toMatch(/transition[^;{}]*:[^;{}]*\ball\b/i);
     }
   });
 
@@ -199,7 +228,7 @@ describe('stylesheet accessibility and hygiene', () => {
     for (const file of CSS_FILES) {
       const clean = stripComments(readStylesheet(file));
       let depth = 0;
-      let mediaStack: Array<{ depth: number; isReducedMotion: boolean }> = [];
+      let mediaStack: Array<{ depth: number; allowsMotion: boolean; reducesMotion: boolean }> = [];
       let buffer = '';
 
       for (let i = 0; i < clean.length; i += 1) {
@@ -209,17 +238,18 @@ describe('stylesheet accessibility and hygiene', () => {
           if (header.startsWith('@media')) {
             mediaStack.push({
               depth,
-              isReducedMotion: header.includes('prefers-reduced-motion'),
+              allowsMotion: /prefers-reduced-motion\s*:\s*no-preference/i.test(header),
+              reducesMotion: /prefers-reduced-motion\s*:\s*reduce/i.test(header),
             });
           }
           depth += 1;
           buffer = '';
         } else if (ch === '}') {
           if (/\banimation\s*:(?!\s*none\b)/.test(buffer)) {
-            const guarded = mediaStack.some((entry) => entry.isReducedMotion);
-            expect(guarded, `${file} unguarded animation: ${buffer.trim()}`).toBe(
-              true
-            );
+            const underReduce = mediaStack.some((entry) => entry.reducesMotion);
+            const underNoPref = mediaStack.some((entry) => entry.allowsMotion);
+            expect(underReduce, `${file} animation enabled under reduce: ${buffer.trim()}`).toBe(false);
+            expect(underNoPref, `${file} unguarded animation: ${buffer.trim()}`).toBe(true);
           }
           depth -= 1;
           mediaStack = mediaStack.filter((entry) => entry.depth < depth);
