@@ -180,7 +180,7 @@
     display: block;
     border-radius: 4px;
     overflow: hidden;
-    /* clip lines that approach the edge */;
+    /* clip lines that approach the edge */
 }
 
 /* Network sparklines — fills available card height */
@@ -351,7 +351,7 @@
 }
 
 /* Process column: greedy — takes all space not claimed by CPU/MEM */
-.proc-table th:first-child, .proc-table td:first-child { width: auto; /* fills remaining space */; }
+.proc-table th:first-child, .proc-table td:first-child { width: auto; /* fills remaining space */ }
 
 /* CPU column: just wide enough for "1000.0s" */
 .proc-table th:nth-child(2), .proc-table td:nth-child(2) { width: 64px; text-align: right; white-space: nowrap; }
@@ -2303,9 +2303,7 @@
 /* ===== Desktop Zero-Scroll Dynamic Adaptive Cockpit Layout ===== */
 @media (min-width: 1024px) {
     .dashboard-content-overview {
-        height: calc(100vh - var(--topbar-height, 52px));
         height: calc(100dvh - var(--topbar-height, 52px));
-        max-height: calc(100vh - var(--topbar-height, 52px));
         max-height: calc(100dvh - var(--topbar-height, 52px));
         overflow: hidden !important;
         box-sizing: border-box;

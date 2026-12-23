@@ -457,7 +457,6 @@
 
 /* ===== Responsive App Shell & Sidebar Layout ===== */
 .dashboard-shell {
-  height: 100vh;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -512,7 +511,7 @@
 
 @media (max-width: 480px) {
   .dashboard-content {
-    padding: 10px 8px 14px !important;
+    padding: 8px 6px 14px !important;
   }
 
   .dashboard-content.dashboard-content-overview {
@@ -1492,10 +1491,6 @@
 }
 
 @media (max-width: 480px) {
-  .dashboard-content {
-    padding: 8px 6px 14px !important;
-  }
-
   .processes-card .card-header {
     padding: 10px 12px 8px !important;
   }
