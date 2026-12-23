@@ -47,6 +47,9 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
     (CPU: 1s, Network: 2s, RAM: 3s, Battery: 3s, Thermal: 5s).
     On client connection, an initial sample of all requested metrics is yielded
     immediately so the client displays live data without initial delay.
+
+    A comment frame (`: keepalive\n\n`) is sent every 15 seconds to prevent
+    browsers and mobile HTTP clients from terminating the keepalive-less connection.
     """
     monitor = get_live_monitor()
     if metrics:
@@ -80,6 +83,11 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
             )
         return f"data: {payload}\n\n"
 
+    # Send a keepalive comment frame every 15 seconds so mobile browsers
+    # and HTTP proxies never timing out the connection.
+    keepalive_interval = 15.0
+    next_keepalive = None
+
     # Start background collectors on first SSE client if not already reserved
     if reserve_client:
         await monitor.add_client()
@@ -94,8 +102,17 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
             for metric in requested
         }
 
+        # Track keepalive independently so it fires even if no metrics are "due"
+        next_keepalive = now + keepalive_interval
+
         while True:
             now = time.monotonic()
+
+            # Send keepalive comment frame if due
+            if next_keepalive is not None and now >= next_keepalive:
+                yield ": keepalive\n\n"
+                next_keepalive = now + keepalive_interval
+
             due = [m for m in requested if now >= next_send[m]]
             for metric in due:
                 yield await _emit_metric(metric)
