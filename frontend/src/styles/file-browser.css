@@ -365,7 +365,12 @@
   gap: 12px;
   color: var(--lavender-300);
   pointer-events: none;
-  animation: pulse-glow 1.5s infinite alternate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-drop-overlay {
+    animation: pulse-glow 1.5s infinite alternate;
+  }
 }
 
 /* ===== Breadcrumbs Bar ===== */

@@ -670,7 +670,9 @@
 }
 
 /* ---- Section entry animations ---- */
-.metrics-row>*, .middle-row>*, .bottom-row>* { animation: slide-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@media (prefers-reduced-motion: no-preference) {
+    .metrics-row>*, .middle-row>*, .bottom-row>* { animation: slide-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) both; }
+}
 .metrics-row>*:nth-child(1) { animation-delay: 0.05s; }
 .metrics-row>*:nth-child(2) { animation-delay: 0.10s; }
 .metrics-row>*:nth-child(3) { animation-delay: 0.15s; }
@@ -710,7 +712,9 @@
 .batt-badge.badge-charging .batt-badge-dot {
     background: #10b981;
     box-shadow: 0 0 8px #10b981;
-    animation: batt-pulse 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .batt-badge.badge-charging .batt-badge-dot { animation: batt-pulse 1.4s ease-in-out infinite; }
 }
 .batt-badge.badge-discharging { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
 .batt-badge.badge-discharging .batt-badge-dot { background: #f59e0b; }
@@ -777,7 +781,9 @@
 .batt-gauge-fill.charging {
     background: linear-gradient(90deg, #059669, #10b981, #6ee7b7);
     background-size: 200% 100%;
-    animation: batt-charge-shimmer 2s linear infinite;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .batt-gauge-fill.charging { animation: batt-charge-shimmer 2s linear infinite; }
 }
 
 @keyframes batt-charge-shimmer {
@@ -1964,7 +1970,9 @@
     background: #10b981;
     display: inline-block;
     box-shadow: 0 0 8px #10b981;
-    animation: beaconPulse 2s infinite ease-in-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .session-beacon { animation: beaconPulse 2s infinite ease-in-out; }
 }
 
 @keyframes beaconPulse {

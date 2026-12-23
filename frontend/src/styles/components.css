@@ -209,7 +209,12 @@
   gap: 12px;
   box-shadow: var(--shadow-md);
   color: var(--text-primary);
-  animation: fadeIn 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: fadeIn 0.2s ease-out;
+  }
 }
 
 .toast-success {
@@ -247,8 +252,13 @@
   border-radius: 50%;
   border: 1px solid var(--green);
   opacity: 0.4;
-  animation: pulse-ring 2s infinite;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-active::after {
+    animation: pulse-ring 2s infinite;
+  }
 }
 
 .status-inactive {

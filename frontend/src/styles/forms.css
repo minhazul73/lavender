@@ -159,7 +159,12 @@ select option:checked {
   -webkit-backdrop-filter: blur(16px);
   z-index: 100;
   overflow: hidden;
-  animation: fadeIn 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .custom-select-dropdown {
+    animation: fadeIn 0.15s ease-out;
+  }
 }
 
 .custom-select-search-wrap {

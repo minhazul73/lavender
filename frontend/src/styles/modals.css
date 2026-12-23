@@ -10,7 +10,12 @@
   justify-content: center;
   padding: 16px;
   z-index: 1000;
-  animation: fadeIn 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-overlay {
+    animation: fadeIn 0.2s ease-out;
+  }
 }
 
 .modal-content {
@@ -24,7 +29,12 @@
   margin: 0;
   color: inherit;
   position: relative;
-  animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-content {
+    animation: scaleUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
 
 .modal-header {
@@ -377,7 +387,12 @@
 .svc-dot.active {
   background: #10b981;
   box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
-  animation: svcPulse 2s infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .svc-dot.active {
+    animation: svcPulse 2s infinite;
+  }
 }
 
 .svc-dot.inactive {
