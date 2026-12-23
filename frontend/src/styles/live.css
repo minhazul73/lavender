@@ -2287,7 +2287,7 @@
 .pkg-ver-target-val { color: #38bdf8; font-weight: 600; }
 .pkg-avail-val { color: var(--green); }
 .pkg-target-dash { color: var(--text-muted); }
-.pkg-cell-desc { color: var(--text-secondary); font-size: 0.82rem; max-width: 600px; overflow-wrap: break-word; }
+.pkg-cell-desc { color: var(--text-secondary); font-size: 0.82rem; max-width: 600px; overflow-wrap: anywhere; }
 .pkg-cell-actions { text-align: right; white-space: nowrap; }
 .pkg-action-btn { display: inline-flex; align-items: center; gap: 4px; }
 .pkg-remove-btn { color: #f87171 !important; }

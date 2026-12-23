@@ -457,9 +457,16 @@
 
 /* ===== Responsive App Shell & Sidebar Layout ===== */
 .dashboard-shell {
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100vh;
+  max-height: 100vh;
   overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  .dashboard-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
 }
 
 .sidebar {
