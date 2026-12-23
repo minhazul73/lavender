@@ -1441,7 +1441,7 @@
 
   .processes-table .proc-col-cpu .proc-metric-val.crit,
   .processes-table .proc-col-mem .proc-metric-val.crit {
-    background: rgba(239, 68, 68, 0.12) !important;
+    background: #271f31 !important;
     border-color: rgba(239, 68, 68, 0.3) !important;
     color: #f87171 !important;
   }
