@@ -103,7 +103,7 @@
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #ef4444;
+  background: #dc2626;
   color: #ffffff;
   box-shadow: 0 4px 12px var(--red-glow);
 }
@@ -287,7 +287,7 @@
 
 .badge.system {
   background: var(--purple-dim);
-  color: var(--purple);
+  color: var(--lavender-400);
   border: 1px solid rgba(168, 85, 247, 0.25);
   text-transform: uppercase;
   font-size: 11px;
@@ -357,7 +357,7 @@
 
 .info-card-icon.memory {
   background: rgba(168, 85, 247, 0.15);
-  color: var(--purple);
+  color: var(--lavender-400);
 }
 
 .info-card-icon.uptime {
@@ -1434,7 +1434,7 @@
   .processes-table .proc-col-mem .proc-metric-val.crit {
     background: rgba(239, 68, 68, 0.12) !important;
     border-color: rgba(239, 68, 68, 0.3) !important;
-    color: var(--red) !important;
+    color: #f87171 !important;
   }
 
   .processes-table .proc-mem-group {

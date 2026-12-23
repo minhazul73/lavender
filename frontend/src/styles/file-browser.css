@@ -30,7 +30,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--purple);
+  color: var(--lavender-400);
   flex-shrink: 0;
 }
 
