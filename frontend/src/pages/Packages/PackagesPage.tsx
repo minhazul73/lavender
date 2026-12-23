@@ -178,10 +178,11 @@ export const PackagesPage: React.FC = () => {
             className="btn btn-secondary packages-refresh-btn"
             onClick={() => loadPackages(true)}
             disabled={loading || refreshing}
+            aria-busy={refreshing}
             title="Refresh package lists"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-            <span>Refresh</span>
+            <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
         </div>
       </div>

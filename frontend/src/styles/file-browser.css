@@ -30,7 +30,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--purple);
+  color: var(--lavender-400);
   flex-shrink: 0;
 }
 
@@ -134,7 +134,7 @@
   background: transparent;
   border: none;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .storage-view-tab:hover {
@@ -365,7 +365,12 @@
   gap: 12px;
   color: var(--lavender-300);
   pointer-events: none;
-  animation: pulse-glow 1.5s infinite alternate;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-drop-overlay {
+    animation: pulse-glow 1.5s infinite alternate;
+  }
 }
 
 /* ===== Breadcrumbs Bar ===== */
@@ -754,14 +759,12 @@
   flex: 1;
   overflow-y: auto;
   min-height: 400px;
-  max-height: calc(100vh - 280px);
   max-height: calc(100dvh - 280px);
 }
 
 @media (max-width: 820px) {
   .file-content-scroll {
     min-height: 320px;
-    max-height: calc(100vh - 240px);
     max-height: calc(100dvh - 240px);
   }
 }
@@ -954,9 +957,15 @@
   border-radius: var(--radius-md);
   background: rgba(12, 26, 46, 0.4);
   border: 1px solid var(--border-subtle);
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   position: relative;
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-grid-card {
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  }
 }
 
 .file-grid-select-btn {
@@ -984,8 +993,13 @@
 .file-grid-card:hover {
   background: rgba(16, 34, 60, 0.7);
   border-color: var(--lavender-border);
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file-grid-card:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .file-grid-card.selected {

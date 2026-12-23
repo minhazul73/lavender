@@ -150,8 +150,8 @@ select option:checked {
   min-width: 100%;
   width: max-content;
   max-width: 320px;
-  background: #0c1a2e;
-  background: linear-gradient(180deg, rgba(14, 28, 50, 0.98) 0%, rgba(9, 18, 34, 0.98) 100%);
+  background-color: #0c1a2e;
+  background-image: linear-gradient(180deg, rgba(14, 28, 50, 0.98) 0%, rgba(9, 18, 34, 0.98) 100%);
   border: 1px solid rgba(99, 179, 237, 0.22);
   border-radius: var(--radius-md);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
@@ -159,7 +159,12 @@ select option:checked {
   -webkit-backdrop-filter: blur(16px);
   z-index: 100;
   overflow: hidden;
-  animation: fadeIn 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .custom-select-dropdown {
+    animation: fadeIn 0.15s ease-out;
+  }
 }
 
 .custom-select-search-wrap {
@@ -200,7 +205,7 @@ select option:checked {
   font-size: 0.84rem;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .custom-select-option:hover {

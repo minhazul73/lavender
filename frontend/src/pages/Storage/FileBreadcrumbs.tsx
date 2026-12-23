@@ -93,7 +93,14 @@ export const FileBreadcrumbs: React.FC<FileBreadcrumbsProps> = ({
             <button className="file-nav-btn" onClick={onGoUp} disabled={!canGoUp} title="Up one level">
               <CornerLeftUp size={16} />
             </button>
-            <button className="file-nav-btn" onClick={onRefresh} disabled={refreshing} title="Refresh">
+            <button
+              className="file-nav-btn"
+              onClick={onRefresh}
+              disabled={refreshing}
+              aria-busy={refreshing}
+              aria-label={refreshing ? 'Refreshing…' : 'Refresh'}
+              title={refreshing ? 'Refreshing…' : 'Refresh'}
+            >
               <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
             </button>
           </div>

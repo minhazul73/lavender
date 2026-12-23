@@ -41,7 +41,6 @@
 }
 
 .table-scroll-wrap {
-  max-height: calc(100vh - 270px);
   max-height: calc(100dvh - 270px);
   min-height: 200px;
   overflow-y: auto;
@@ -202,7 +201,7 @@
 }
 
 .proc-metric-val.crit {
-  color: var(--red) !important;
+  color: #f87171 !important;
   font-weight: 600;
 }
 

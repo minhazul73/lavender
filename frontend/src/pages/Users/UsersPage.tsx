@@ -393,11 +393,12 @@ export const UsersPage: React.FC = () => {
             className="btn btn-secondary btn-sm"
             onClick={() => loadUsers(true)}
             disabled={loading || refreshing}
+            aria-busy={refreshing}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             title="Refresh all user data"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
-            <span>Refresh</span>
+            <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
           </button>
         </div>
       </div>

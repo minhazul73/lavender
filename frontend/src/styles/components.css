@@ -103,7 +103,7 @@
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #ef4444;
+  background: #dc2626;
   color: #ffffff;
   box-shadow: 0 4px 12px var(--red-glow);
 }
@@ -209,7 +209,12 @@
   gap: 12px;
   box-shadow: var(--shadow-md);
   color: var(--text-primary);
-  animation: fadeIn 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: fadeIn 0.2s ease-out;
+  }
 }
 
 .toast-success {
@@ -247,8 +252,13 @@
   border-radius: 50%;
   border: 1px solid var(--green);
   opacity: 0.4;
-  animation: pulse-ring 2s infinite;
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .status-active::after {
+    animation: pulse-ring 2s infinite;
+  }
 }
 
 .status-inactive {
@@ -287,7 +297,7 @@
 
 .badge.system {
   background: var(--purple-dim);
-  color: var(--purple);
+  color: var(--lavender-400);
   border: 1px solid rgba(168, 85, 247, 0.25);
   text-transform: uppercase;
   font-size: 11px;
@@ -357,7 +367,7 @@
 
 .info-card-icon.memory {
   background: rgba(168, 85, 247, 0.15);
-  color: var(--purple);
+  color: var(--lavender-400);
 }
 
 .info-card-icon.uptime {
@@ -448,9 +458,15 @@
 /* ===== Responsive App Shell & Sidebar Layout ===== */
 .dashboard-shell {
   height: 100vh;
-  height: 100dvh;
-  max-height: 100dvh;
+  max-height: 100vh;
   overflow: hidden;
+}
+
+@supports (height: 100dvh) {
+  .dashboard-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
 }
 
 .sidebar {
@@ -502,7 +518,7 @@
 
 @media (max-width: 480px) {
   .dashboard-content {
-    padding: 10px 8px 14px !important;
+    padding: 8px 6px 14px !important;
   }
 
   .dashboard-content.dashboard-content-overview {
@@ -1432,9 +1448,9 @@
 
   .processes-table .proc-col-cpu .proc-metric-val.crit,
   .processes-table .proc-col-mem .proc-metric-val.crit {
-    background: rgba(239, 68, 68, 0.12) !important;
+    background: #271f31 !important;
     border-color: rgba(239, 68, 68, 0.3) !important;
-    color: var(--red) !important;
+    color: #f87171 !important;
   }
 
   .processes-table .proc-mem-group {
@@ -1482,10 +1498,6 @@
 }
 
 @media (max-width: 480px) {
-  .dashboard-content {
-    padding: 8px 6px 14px !important;
-  }
-
   .processes-card .card-header {
     padding: 10px 12px 8px !important;
   }
