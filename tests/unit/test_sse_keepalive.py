@@ -21,6 +21,18 @@ async def test_sse_generator_emits_keepalive_frame(monkeypatch):
         async def get_cpu(self):
             return {"usage": 12}
 
+        async def get_ram(self):
+            return {}
+
+        async def get_thermal(self):
+            return {}
+
+        async def get_battery(self):
+            return {}
+
+        async def get_network(self):
+            return {}
+
     monkeypatch.setattr(live, "get_live_monitor", lambda: FakeMonitor())
     monkeypatch.setattr(live, "SSE_KEEPALIVE_MS", 10)
 
