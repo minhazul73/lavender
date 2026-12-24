@@ -123,7 +123,10 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
                 interval = METRIC_INTERVALS.get(metric, 1.0)
                 next_send[metric] = max(now + interval, next_send[metric] + interval)
 
-            next_due_time = min(next_send[m] for m in requested)
+            next_due_time = min(
+                min(next_send[m] for m in requested),
+                next_keepalive if next_keepalive is not None else float('inf')
+            )
             sleep_sec = max(0.05, next_due_time - time.monotonic())
             await asyncio.sleep(sleep_sec)
     finally:
