@@ -19,10 +19,10 @@ from server.auth.session import UserSession
 from server.core.config import (
     SSE_BATTERY_INTERVAL_MS,
     SSE_CPU_INTERVAL_MS,
+    SSE_KEEPALIVE_MS,
     SSE_NETWORK_INTERVAL_MS,
     SSE_RAM_INTERVAL_MS,
     SSE_THERMAL_INTERVAL_MS,
-    SSE_KEEPALIVE_MS,
 )
 from server.services.live import LiveCapacityError, get_live_monitor
 
