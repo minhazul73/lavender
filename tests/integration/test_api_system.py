@@ -67,6 +67,33 @@ async def test_get_system_logs(auth_client):
 
 
 @pytest.mark.asyncio
+async def test_sse_keepalive_emission_when_idle(auth_client):
+    """Verify that `: keepalive\n\n` comment frames are emitted during idle periods.
+
+    Browsers and mobile HTTP clients have internal idle timeouts (~30-60s). The SSE
+    keepalive comment frame keeps the TCP pipe alive so the connection isn't terminated
+    before new data is available.
+    """
+    # Connect to the SSE endpoint and wait for at least 20 seconds, verifying keepalive frames
+    ws_url = "/api/live?metrics=cpu,ram"
+    async with auth_client.stream("GET", ws_url) as stream:
+        collected = []
+        deadline = asyncio.get_event_loop().time() + 20.0
+        async for chunk in stream:
+            text = chunk.decode("utf-8", errors="replace").strip()
+            if not text:
+                continue
+            collected.append(text)
+            # We expect at least one keepalive comment frame (: keepalive\n\n)
+            if text.startswith(": keepalive"):
+                pass  # correct
+        # Must have seen at least one keepalive comment frame within 20s
+        assert any(t.startswith(": keepalive") for t in collected), (
+            f"No keepalive comment frame seen in {len(collected)} chunks: {collected}"
+        )
+
+
+@pytest.mark.asyncio
 async def test_service_action_rejects_flag_injection(auth_client):
     res = await auth_client.post("/api/services/--version/restart")
     assert res.status_code == 400
