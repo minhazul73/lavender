@@ -84,18 +84,42 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
             )
         return f"data: {payload}\n\n"
 
-    # Send a keepalive comment frame every 15 seconds so mobile browsers
-    # and HTTP proxies never timing out the connection.
+    # Keepalive deadlines are independent of metric scheduling and collection.
     keepalive_interval = SSE_KEEPALIVE_MS / 1000.0
     next_keepalive = None
+
+    async def _emit_metric_events(metric: str):
+        """Emit a metric frame, interleaving keepalives if collection is slow."""
+        nonlocal next_keepalive
+
+        collection = asyncio.create_task(_emit_metric(metric))
+        try:
+            while not collection.done():
+                timeout = max(0.0, next_keepalive - time.monotonic())
+                done, _ = await asyncio.wait({collection}, timeout=timeout)
+                if collection in done:
+                    break
+
+                logger.debug("Sending SSE keepalive heartbeat")
+                yield ": keepalive\n\n"
+                next_keepalive = time.monotonic() + keepalive_interval
+
+            yield await collection
+        finally:
+            if not collection.done():
+                collection.cancel()
+                await asyncio.gather(collection, return_exceptions=True)
 
     # Start background collectors on first SSE client if not already reserved
     if reserve_client:
         await monitor.add_client()
     try:
-        # Initial burst: emit current state for all requested metrics immediately
+        next_keepalive = time.monotonic() + keepalive_interval
+
+        # Initial burst: emit current state immediately, without starving heartbeats.
         for metric in requested:
-            yield await _emit_metric(metric)
+            async for event in _emit_metric_events(metric):
+                yield event
 
         now = time.monotonic()
         next_send = {
@@ -103,27 +127,26 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
             for metric in requested
         }
 
-        # Track keepalive independently so it fires even if no metrics are "due"
-        next_keepalive = now + keepalive_interval
-
         while True:
             now = time.monotonic()
 
-            # Send keepalive comment frame if due
-            if next_keepalive is not None and now >= next_keepalive:
+            # Send an idle keepalive before the next metric deadline.
+            if now >= next_keepalive:
                 logger.debug("Sending SSE keepalive heartbeat")
                 yield ": keepalive\n\n"
-                next_keepalive = now + keepalive_interval
+                next_keepalive = time.monotonic() + keepalive_interval
 
             due = [m for m in requested if now >= next_send[m]]
             for metric in due:
-                yield await _emit_metric(metric)
+                async for event in _emit_metric_events(metric):
+                    yield event
                 interval = METRIC_INTERVALS.get(metric, 1.0)
+                now = time.monotonic()
                 next_send[metric] = max(now + interval, next_send[metric] + interval)
 
             next_due_time = min(
                 min(next_send[m] for m in requested),
-                next_keepalive if next_keepalive is not None else float('inf')
+                next_keepalive,
             )
             sleep_sec = max(0.05, next_due_time - time.monotonic())
             await asyncio.sleep(sleep_sec)
