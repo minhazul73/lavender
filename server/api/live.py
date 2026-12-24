@@ -22,6 +22,8 @@ from server.core.config import (
     SSE_NETWORK_INTERVAL_MS,
     SSE_RAM_INTERVAL_MS,
     SSE_THERMAL_INTERVAL_MS,
+    SSE_KEEPALIVE_MS,
+    SSE_KEEPALIVE_MS,
 )
 from server.services.live import LiveCapacityError, get_live_monitor
 
@@ -85,7 +87,7 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
 
     # Send a keepalive comment frame every 15 seconds so mobile browsers
     # and HTTP proxies never timing out the connection.
-    keepalive_interval = 15.0
+    keepalive_interval = SSE_KEEPALIVE_MS / 1000.0
     next_keepalive = None
 
     # Start background collectors on first SSE client if not already reserved
@@ -110,6 +112,8 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
 
             # Send keepalive comment frame if due
             if next_keepalive is not None and now >= next_keepalive:
+                logger.debug("Sending SSE keepalive heartbeat")
+                logger.debug("Sending SSE keepalive heartbeat")
                 yield ": keepalive\n\n"
                 next_keepalive = now + keepalive_interval
 
