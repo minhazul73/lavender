@@ -23,7 +23,6 @@ from server.core.config import (
     SSE_RAM_INTERVAL_MS,
     SSE_THERMAL_INTERVAL_MS,
     SSE_KEEPALIVE_MS,
-    SSE_KEEPALIVE_MS,
 )
 from server.services.live import LiveCapacityError, get_live_monitor
 
@@ -112,7 +111,6 @@ async def sse_generator(metrics: list[str] | None, reserve_client: bool = True):
 
             # Send keepalive comment frame if due
             if next_keepalive is not None and now >= next_keepalive:
-                logger.debug("Sending SSE keepalive heartbeat")
                 logger.debug("Sending SSE keepalive heartbeat")
                 yield ": keepalive\n\n"
                 next_keepalive = now + keepalive_interval
