@@ -1,41 +1,36 @@
-"""Unit tests for SSE keepalive heartbeat configuration and logic."""
+"""Unit tests for SSE keepalive heartbeat behavior."""
+
+import asyncio
+
 import pytest
 
 from server.core.config import SSE_KEEPALIVE_MS
 
 
 def test_sse_keepalive_config_constant():
-    """Verify the keepalive interval config constant is set correctly."""
-    assert SSE_KEEPALIVE_MS == 15000
+    """Keep the configured heartbeat interval at 15 seconds."""
+    assert SSE_KEEPALIVE_MS == 15_000
 
 
 @pytest.mark.asyncio
-async def test_sse_keepalive_init_when_no_metrics_due():
-    """Verify keepalive tracking initializes when no metrics are requested.
+async def test_sse_generator_emits_keepalive_frame(monkeypatch):
+    """A heartbeat is emitted while the stream has no metric update due."""
+    import server.api.live as live
 
-    This guards against the keepalive path being silently skipped if the
-    generator is connected with an empty metrics list — the keepalive should
-    still fire on its own interval.
-    """
-    from server.api.live import sse_generator
+    class FakeMonitor:
+        async def get_cpu(self):
+            return {"usage": 12}
 
-    # Generator with no metrics and reserve_client=False (keepalive-only mode)
-    gen = sse_generator(metrics=None, reserve_client=False)
+    monkeypatch.setattr(live, "get_live_monitor", lambda: FakeMonitor())
+    monkeypatch.setattr(live, "SSE_KEEPALIVE_MS", 10)
 
-    # Consume a few iterations to verify the keepalive state machine runs
-    # without raising; we just need to ensure the initial next_keepalive
-    # setup doesn't crash.
-    import asyncio
-    sent = []
+    generator = live.sse_generator(["cpu"], reserve_client=False)
     try:
-        # Run a very short slice so we don't block >15s
-        async def drain():
-            nonlocal sent
-            # We'll just check the generator doesn't error on __init__,
-            # since the keepalive interval logic runs in the background loop.
-            return None
+        first_event = await asyncio.wait_for(anext(generator), timeout=1)
+        assert first_event.startswith("data: ")
+        assert '"metric":"cpu"' in first_event
 
-        # Just verify the function is callable and config is importable
-        assert callable(sse_generator)
+        heartbeat = await asyncio.wait_for(anext(generator), timeout=1)
+        assert heartbeat == ": keepalive\\n\\n"
     finally:
-        pass
+        await generator.aclose()
