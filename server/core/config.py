@@ -48,6 +48,7 @@ TOP_DIRS = 10
 SSE_CPU_INTERVAL_MS = 1000      # CPU freq: every 1s
 SSE_RAM_INTERVAL_MS = 3000      # RAM: every 3s
 SSE_THERMAL_INTERVAL_MS = 5000  # Thermal: every 5s
+SSE_KEEPALIVE_MS = 15000       # SSE Heartbeat: every 15s
 SSE_BATTERY_INTERVAL_MS = 3000  # Battery: every 3s
 SSE_NETWORK_INTERVAL_MS = 2000  # Network rate: every 2s
 
