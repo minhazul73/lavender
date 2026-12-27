@@ -90,3 +90,17 @@ async def test_lifespan_reraises_when_outer_task_is_cancelled():
 
     if not cleanup_blocker.done():
         cleanup_blocker.cancel()
+
+
+def test_device_prefix_and_headers_constants():
+    from server.main import CACHE_CONTROL_HEADER, DEVICE_API_PREFIX, LEGACY_TAG, NO_CACHE_VALUE
+
+    assert DEVICE_API_PREFIX == "/api/device"
+    assert LEGACY_TAG == "Legacy"
+    assert CACHE_CONTROL_HEADER == "Cache-Control"
+    assert NO_CACHE_VALUE == "no-cache, no-store, must-revalidate"
+
+    openapi_paths = set(app.openapi()["paths"].keys())
+    assert f"{DEVICE_API_PREFIX}/info" in openapi_paths
+    assert f"{DEVICE_API_PREFIX}/battery" in openapi_paths
+    assert f"{DEVICE_API_PREFIX}/network" not in openapi_paths

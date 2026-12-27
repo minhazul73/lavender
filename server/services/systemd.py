@@ -7,6 +7,25 @@ import re
 
 from server.utils.subprocess import run_command, run_sudo_command
 
+SYSTEMCTL_BIN = "systemctl"
+JOURNALCTL_BIN = "journalctl"
+SYSTEMD_USER_FLAG = "--user"
+SYSTEMD_SERVICE_FLAG = "--type=service"
+SYSTEMD_NO_PAGER_FLAG = "--no-pager"
+SYSTEMD_ALL_UNITS_ARGS: tuple[str, ...] = (
+    "list-units",
+    "--all",
+    SYSTEMD_NO_PAGER_FLAG,
+    "--no-legend",
+)
+SYSTEMD_SERVICE_LIST_ARGS: tuple[str, ...] = (
+    "list-units",
+    SYSTEMD_SERVICE_FLAG,
+    "--all",
+    SYSTEMD_NO_PAGER_FLAG,
+    "--no-legend",
+)
+
 
 def list_services(user_only: bool = False, system_only: bool = False) -> list[dict]:
     """
@@ -19,7 +38,7 @@ def list_services(user_only: bool = False, system_only: bool = False) -> list[di
 
     if not system_only:
         # User services
-        code, out, _ = run_command(["systemctl", "--user", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
+        code, out, _ = run_command([SYSTEMCTL_BIN, SYSTEMD_USER_FLAG, *SYSTEMD_SERVICE_LIST_ARGS], timeout=15)
         if code == 0:
             for line in out.split("\n"):
                 line = line.lstrip("●* ").strip()
@@ -41,10 +60,10 @@ def list_services(user_only: bool = False, system_only: bool = False) -> list[di
 
     if not user_only:
         # System services — may need sudo for full list
-        code, out, _ = run_command(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
+        code, out, _ = run_command([SYSTEMCTL_BIN, *SYSTEMD_SERVICE_LIST_ARGS], timeout=15)
         if code != 0:
             # Try with sudo
-            code, out, _ = run_sudo_command(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend"], timeout=15)
+            code, out, _ = run_sudo_command([SYSTEMCTL_BIN, *SYSTEMD_SERVICE_LIST_ARGS], timeout=15)
         if code == 0:
             for line in out.split("\n"):
                 line = line.lstrip("●* ").strip()
@@ -69,7 +88,11 @@ def list_services(user_only: bool = False, system_only: bool = False) -> list[di
 
 def get_service_status(service_name: str, user: bool = False) -> dict:
     """Get detailed status for a single service."""
-    cmd = ["systemctl", "--user", "status", service_name, "--no-pager"] if user else ["systemctl", "status", service_name, "--no-pager"]
+    cmd = (
+        [SYSTEMCTL_BIN, SYSTEMD_USER_FLAG, "status", service_name, SYSTEMD_NO_PAGER_FLAG]
+        if user
+        else [SYSTEMCTL_BIN, "status", service_name, SYSTEMD_NO_PAGER_FLAG]
+    )
     _, out, err = run_command(cmd, timeout=15)
 
     # Try with sudo for system services only if direct failed completely (no output returned)
@@ -144,7 +167,11 @@ def get_service_status(service_name: str, user: bool = False) -> dict:
 
 def get_service_logs(service_name: str, lines: int = 50, user: bool = False) -> str:
     """Get recent logs for a service."""
-    cmd = ["journalctl", "--user", "-u", service_name, "-n", str(lines), "--no-pager", "--output=short"] if user else ["journalctl", "-u", service_name, "-n", str(lines), "--no-pager", "--output=short"]
+    cmd = (
+        [JOURNALCTL_BIN, SYSTEMD_USER_FLAG, "-u", service_name, "-n", str(lines), SYSTEMD_NO_PAGER_FLAG, "--output=short"]
+        if user
+        else [JOURNALCTL_BIN, "-u", service_name, "-n", str(lines), SYSTEMD_NO_PAGER_FLAG, "--output=short"]
+    )
     code, out, err = run_command(cmd, timeout=15)
     if code != 0 and not user:
         code, out, err = run_sudo_command(cmd, timeout=15)
@@ -159,10 +186,10 @@ def service_action(service_name: str, action: str, user: bool = False) -> dict:
     action: "start", "stop", "restart", "enable", "disable"
     """
     if user:
-        cmd = ["systemctl", "--user", action, service_name]
+        cmd = [SYSTEMCTL_BIN, SYSTEMD_USER_FLAG, action, service_name]
         code, out, err = run_command(cmd, timeout=15)
     else:
-        cmd = ["systemctl", action, service_name]
+        cmd = [SYSTEMCTL_BIN, action, service_name]
         # Try direct first (some operations work without sudo)
         code, out, err = run_command(cmd, timeout=15)
         # If direct failed, try with sudo
@@ -188,7 +215,7 @@ def get_all_units() -> list[dict]:
     """Get all systemd units (not just active) for the full list."""
     # User units
     units = []
-    code, out, _ = run_command(["systemctl", "--user", "list-units", "--all", "--no-pager", "--no-legend"], timeout=15)
+    code, out, _ = run_command([SYSTEMCTL_BIN, SYSTEMD_USER_FLAG, *SYSTEMD_ALL_UNITS_ARGS], timeout=15)
     if code == 0:
         for line in out.split("\n"):
             line = line.lstrip("●* ").strip()
@@ -205,7 +232,7 @@ def get_all_units() -> list[dict]:
                 })
 
     # System units
-    code, out, _ = run_sudo_command(["systemctl", "list-units", "--all", "--no-pager", "--no-legend"], timeout=15)
+    code, out, _ = run_sudo_command([SYSTEMCTL_BIN, *SYSTEMD_ALL_UNITS_ARGS], timeout=15)
     if code == 0:
         for line in out.split("\n"):
             line = line.lstrip("●* ").strip()
@@ -228,7 +255,7 @@ def get_recent_logs(lines: int = 20) -> list[dict]:
     """Get recent system journal entries as structured data."""
     # Use --all to ensure we get oversized fields (previews)
     code, out, _ = run_command(
-        ["journalctl", "-n", str(lines), "--no-pager", "--output=json", "--all"],
+        [JOURNALCTL_BIN, "-n", str(lines), SYSTEMD_NO_PAGER_FLAG, "--output=json", "--all"],
         timeout=10,
     )
     if code != 0:

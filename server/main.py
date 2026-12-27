@@ -27,6 +27,11 @@ from server.core.config import (
 
 logger = logging.getLogger(__name__)
 
+DEVICE_API_PREFIX = "/api/device"
+LEGACY_TAG = "Legacy"
+CACHE_CONTROL_HEADER = "Cache-Control"
+NO_CACHE_VALUE = "no-cache, no-store, must-revalidate"
+
 
 async def _periodic_session_cleanup():
     """Background task running every 5 minutes to purge idle sessions."""
@@ -125,9 +130,9 @@ async def _app_middleware(request: Request, call_next):
 
     response = await call_next(request)
     if request.url.path.startswith("/assets/"):
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        response.headers[CACHE_CONTROL_HEADER] = "public, max-age=31536000, immutable"
     elif request.url.path == "/" or request.url.path.endswith(".html"):
-        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers[CACHE_CONTROL_HEADER] = NO_CACHE_VALUE
     return response
 
 
@@ -136,7 +141,7 @@ from server.api import auth, device, live, network, packages, power, storage, sy
 
 # Register domain API routers
 app.include_router(auth.router, prefix="/api", tags=["Auth"])
-app.include_router(device.router, prefix="/api/device", tags=["Device"])
+app.include_router(device.router, prefix=DEVICE_API_PREFIX, tags=["Device"])
 app.include_router(system.router, prefix="/api/system", tags=["System"])
 app.include_router(network.router, prefix="/api/network", tags=["Network"])
 app.include_router(packages.router, prefix="/api/packages", tags=["Packages"])
@@ -147,11 +152,11 @@ app.include_router(live.router, prefix="/api", tags=["Live"])
 
 # Backward-compatibility aliases for legacy scripts and tools
 app.include_router(auth.router, include_in_schema=False)
-app.include_router(network.router, prefix="/api/device", tags=["Legacy"], include_in_schema=False)
-app.include_router(packages.router, prefix="/api/device", tags=["Legacy"], include_in_schema=False)
-app.include_router(power.router, prefix="/api/device", tags=["Legacy"], include_in_schema=False)
-app.include_router(users.router, prefix="/api/device", tags=["Legacy"], include_in_schema=False)
-app.include_router(system.router, prefix="/api", tags=["Legacy"], include_in_schema=False)
+app.include_router(network.router, prefix=DEVICE_API_PREFIX, tags=[LEGACY_TAG], include_in_schema=False)
+app.include_router(packages.router, prefix=DEVICE_API_PREFIX, tags=[LEGACY_TAG], include_in_schema=False)
+app.include_router(power.router, prefix=DEVICE_API_PREFIX, tags=[LEGACY_TAG], include_in_schema=False)
+app.include_router(users.router, prefix=DEVICE_API_PREFIX, tags=[LEGACY_TAG], include_in_schema=False)
+app.include_router(system.router, prefix="/api", tags=[LEGACY_TAG], include_in_schema=False)
 
 
 def _serve_spa_index() -> Response:
@@ -159,7 +164,7 @@ def _serve_spa_index() -> Response:
     index_file = os.path.join(dist_dir, "index.html")
     if os.path.isfile(index_file):
         response = FileResponse(index_file, media_type="text/html")
-        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers[CACHE_CONTROL_HEADER] = NO_CACHE_VALUE
         return response
 
     return HTMLResponse(
