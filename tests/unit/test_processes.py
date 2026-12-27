@@ -141,3 +141,16 @@ def test_get_top_processes_limit_and_sort():
         assert len(top_pid) == 2
         assert top_pid[0]["pid"] == 1
         assert top_pid[1]["pid"] == 1000
+
+
+def test_get_memory_info_parses_and_handles_read_error():
+    from server.services.processes import PROC_MEMINFO_READ_ERROR, get_memory_info
+
+    sample = "MemTotal:       16384000 kB\nMemAvailable:    8192000 kB\n"
+    with patch("builtins.open", mock_open(read_data=sample)):
+        info = get_memory_info()
+    assert info == {"MemTotal": "16384000", "MemAvailable": "8192000"}
+
+    with patch("builtins.open", side_effect=OSError("boom")):
+        err_info = get_memory_info()
+    assert err_info == {"error": PROC_MEMINFO_READ_ERROR}

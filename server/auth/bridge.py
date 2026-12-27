@@ -143,21 +143,21 @@ async def authenticate_user(username: str, password: str) -> dict:
     return user_info
 
 
-async def run_command_async(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
+async def run_command_async(cmd: list[str], timeout_sec: float = 30.0) -> tuple[int, str, str]:
     """Execute a local command asynchronously via the shared executor."""
     from server.core.executor import get_executor
-    result = await get_executor().run(cmd, timeout=float(timeout))
+    result = await get_executor().run(cmd, timeout_sec=float(timeout_sec))
     return result.returncode, result.stdout, result.stderr
 
 
-async def run_user_service_async(uid: int, cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
+async def run_user_service_async(uid: int, cmd: list[str], timeout_sec: float = 30.0) -> tuple[int, str, str]:
     """Execute a systemctl --user command with the correct XDG env for the uid."""
     from server.core.executor import get_executor
     env_overrides = {
         "XDG_RUNTIME_DIR": f"/run/user/{uid}",
         "DBUS_SESSION_BUS_ADDRESS": f"unix:path=/run/user/{uid}/systemd/private",
     }
-    result = await get_executor().run(cmd, timeout=float(timeout), env_overrides=env_overrides)
+    result = await get_executor().run(cmd, timeout_sec=float(timeout_sec), env_overrides=env_overrides)
     return result.returncode, result.stdout, result.stderr
 
 
@@ -166,6 +166,7 @@ async def verify_sudo_password(password: str) -> tuple[bool, str]:
     Validate user password with sudo and refresh Linux sudo timestamp ticket.
     Runs `sudo -S -p '' -v` piping password via stdin.
     """
+    proc = None
     try:
         proc = await asyncio.create_subprocess_exec(
             "sudo", "-S", "-p", "", "-v",
@@ -173,14 +174,20 @@ async def verify_sudo_password(password: str) -> tuple[bool, str]:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        stdout, stderr = await asyncio.wait_for(
-            proc.communicate(input=f"{password}\n".encode()),
-            timeout=10,
-        )
+        async with asyncio.timeout(10):
+            stdout, stderr = await proc.communicate(input=f"{password}\n".encode())
         if proc.returncode == 0:
             return True, ""
         err = stderr.decode().strip() or stdout.decode().strip()
         return False, err or "Invalid password or user is not authorized in sudoers"
+    except TimeoutError:
+        if proc is not None:
+            try:
+                proc.kill()
+                await proc.wait()
+            except ProcessLookupError:
+                pass
+        return False, "Command timed out"
     except Exception as e:
         return False, str(e)
 
@@ -188,17 +195,17 @@ async def verify_sudo_password(password: str) -> tuple[bool, str]:
 async def run_sudo_async(
     cmd: list[str],
     password: str | None = None,
-    timeout: int = 30,
+    timeout_sec: float = 30.0,
 ) -> tuple[int, str, str]:
     """Execute a privileged command with sudo via the shared executor."""
     from server.core.executor import get_executor
     if password:
         full_cmd = ["sudo", "-S", "-p", ""] + cmd
         stdin_data = f"{password}\n"
-        result = await get_executor().run_with_stdin(full_cmd, stdin_data, timeout=float(timeout))
+        result = await get_executor().run_with_stdin(full_cmd, stdin_data, timeout_sec=float(timeout_sec))
     else:
         full_cmd = ["sudo", "-n"] + cmd
-        result = await get_executor().run(full_cmd, timeout=float(timeout))
+        result = await get_executor().run(full_cmd, timeout_sec=float(timeout_sec))
     return result.returncode, result.stdout, result.stderr
 
 

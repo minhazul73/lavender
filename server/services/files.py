@@ -14,6 +14,9 @@ from typing import Any
 
 from server.core.executor import get_executor
 
+DEFAULT_DATE_FORMAT = "%b %d, %Y %H:%M"
+OCTET_STREAM_MIME = "application/octet-stream"
+
 
 def run_sudo_command(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
     full_cmd = ["sudo"] + cmd if cmd and cmd[0] == "-n" else ["sudo", "-n"] + cmd
@@ -241,7 +244,7 @@ def list_directory(
                         group = str(st.st_gid)
 
                     mtime = st.st_mtime
-                    mtime_str = datetime.fromtimestamp(mtime).strftime("%b %d, %Y %H:%M")
+                    mtime_str = datetime.fromtimestamp(mtime).strftime(DEFAULT_DATE_FORMAT)
 
                     _, ext = os.path.splitext(name)
                     mime_type, _ = mimetypes.guess_type(entry.path)
@@ -261,7 +264,7 @@ def list_directory(
                         "owner": owner,
                         "group": group,
                         "extension": ext.lower() if ext else "",
-                        "mime_type": mime_type or "application/octet-stream",
+                        "mime_type": mime_type or OCTET_STREAM_MIME,
                         "category": category,
                         "is_writable": os.access(entry.path, os.W_OK) or is_admin,
                     })
@@ -374,13 +377,13 @@ def read_file_preview(path: str, max_bytes: int = 2 * 1024 * 1024, is_admin: boo
         "path": canonical_path,
         "size": size,
         "size_human": human_size(size),
-        "mime_type": mime_type or "application/octet-stream",
+        "mime_type": mime_type or OCTET_STREAM_MIME,
         "category": category,
         "is_text": text_check,
         "content": content,
         "truncated": truncated,
         "line_count": line_count,
-        "modified": datetime.fromtimestamp(st.st_mtime).strftime("%b %d, %Y %H:%M"),
+        "modified": datetime.fromtimestamp(st.st_mtime).strftime(DEFAULT_DATE_FORMAT),
         "permissions": stat.filemode(st.st_mode),
         "is_writable": os.access(canonical_path, os.W_OK) or is_admin,
     }
@@ -435,7 +438,7 @@ def save_file_content(path: str, content: str, is_admin: bool = False) -> dict[s
         "path": canonical_path,
         "size": st.st_size,
         "size_human": human_size(st.st_size),
-        "modified": datetime.fromtimestamp(st.st_mtime).strftime("%b %d, %Y %H:%M"),
+        "modified": datetime.fromtimestamp(st.st_mtime).strftime(DEFAULT_DATE_FORMAT),
     }
 
 
@@ -632,7 +635,7 @@ def get_raw_file_stream(path: str, is_admin: bool = False) -> dict[str, Any]:
     return {
         "path": canonical_path,
         "filename": filename,
-        "media_type": mime_type or "application/octet-stream",
+        "media_type": mime_type or OCTET_STREAM_MIME,
         "stream": file_iterator,
     }
 

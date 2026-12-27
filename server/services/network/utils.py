@@ -1,8 +1,44 @@
 """
 Utility functions for network service.
 """
+import json
+from pathlib import Path
 
 from server.core.executor import get_executor
+
+LOOPBACK_ADDR = "127.0.0.1"
+SYSTEMD_STUB_DNS_IP = "127.0.0.53"
+
+_NETWORK_CATALOG_PATH = Path(__file__).with_name("dns_providers.json")
+
+
+def _load_network_catalog(
+    path: Path = _NETWORK_CATALOG_PATH,
+) -> tuple[tuple[str, ...], str, tuple[tuple[frozenset[str], str], ...]]:
+    """Load default ping targets and well-known public DNS provider mappings."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    ping_targets = tuple(str(target) for target in data["default_ping_targets"])
+    default_target = str(data["default_ping_target"])
+    providers = tuple(
+        (frozenset(str(addr) for addr in addresses), str(provider))
+        for provider, addresses in data["providers"].items()
+    )
+    return ping_targets, default_target, providers
+
+
+DEFAULT_PING_TARGETS, DEFAULT_PING_TARGET, KNOWN_DNS_PROVIDERS = _load_network_catalog()
+
+PRIVATE_IP_PREFIXES: tuple[str, ...] = (
+    "192.168.",
+    "10.",
+    "172.16.",
+    "172.17.",
+    "172.18.",
+    "172.19.",
+    "172.2",
+    "172.30.",
+    "172.31.",
+)
 
 
 def run_command(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
@@ -54,16 +90,9 @@ def get_known_dns_provider(ip: str) -> str:
         return "Unknown"
     if ip.startswith("127.") or ip == "::1":
         return "Local Stub Resolver"
-    if ip in ("1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001"):
-        return "Cloudflare DNS"
-    if ip in ("8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844"):
-        return "Google Public DNS"
-    if ip in ("9.9.9.9", "149.112.112.112", "2620:fe::fe", "2620:fe::9"):
-        return "Quad9"
-    if ip in ("208.67.222.222", "208.67.220.220"):
-        return "OpenDNS"
-    if ip in ("94.140.14.14", "94.140.15.15"):
-        return "AdGuard DNS"
-    if ip.startswith(("192.168.", "10.", "172.16.", "172.17.", "172.18.", "172.19.", "172.2", "172.30.", "172.31.")):
+    for addresses, provider in KNOWN_DNS_PROVIDERS:
+        if ip in addresses:
+            return provider
+    if ip.startswith(PRIVATE_IP_PREFIXES):
         return "Local Router / Gateway"
     return "ISP / Custom DNS"

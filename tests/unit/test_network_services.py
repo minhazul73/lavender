@@ -140,3 +140,88 @@ class TestNetworkInterfaceParsers:
         assert eth0["rx_bytes_fmt"] == "2.0 KB"
         assert _determine_interface_category("br-lan") == "bridge"
         assert _determine_interface_category("wwan0") == "cellular"
+
+
+class TestNetworkConstantsAndDiagnostics:
+    """Unit tests for centralized network IP constants and lookup helpers."""
+
+    def test_known_dns_provider_mappings(self):
+        from server.services.network.utils import (
+            DEFAULT_PING_TARGET,
+            DEFAULT_PING_TARGETS,
+            LOOPBACK_ADDR,
+            SYSTEMD_STUB_DNS_IP,
+            get_known_dns_provider,
+        )
+
+        assert DEFAULT_PING_TARGET in DEFAULT_PING_TARGETS
+        assert get_known_dns_provider("") == "Unknown"
+        assert get_known_dns_provider(LOOPBACK_ADDR) == "Local Stub Resolver"
+        assert get_known_dns_provider(SYSTEMD_STUB_DNS_IP) == "Local Stub Resolver"
+        assert get_known_dns_provider("::1") == "Local Stub Resolver"
+        assert get_known_dns_provider("1.1.1.1") == "Cloudflare DNS"
+        assert get_known_dns_provider("8.8.8.8") == "Google Public DNS"
+        assert get_known_dns_provider("9.9.9.9") == "Quad9"
+        assert get_known_dns_provider("208.67.222.222") == "OpenDNS"
+        assert get_known_dns_provider("94.140.14.14") == "AdGuard DNS"
+        assert get_known_dns_provider("192.168.1.1") == "Local Router / Gateway"
+        assert get_known_dns_provider("203.0.113.10") == "ISP / Custom DNS"
+
+    def test_ping_test_defaults_to_configured_target(self):
+        from server.services.network.diagnostics import ping_test
+        from server.services.network.utils import DEFAULT_PING_TARGET
+
+        ping_out = (
+            "3 packets transmitted, 3 received, 0% packet loss, time 2003ms\n"
+            "rtt min/avg/max/mdev = 10.1/12.3/15.0/2.0 ms\n"
+        )
+        with patch("server.services.network.diagnostics.run_command", return_value=(0, ping_out, "")) as mock_run:
+            result = ping_test("   ", count=3)
+
+        assert result["target"] == DEFAULT_PING_TARGET
+        assert result["success"] is True
+        assert result["avg_latency"] == 12.3
+        assert mock_run.call_args.args[0][-1] == DEFAULT_PING_TARGET
+
+    def test_try_nmcli_populates_active_wifi_without_interface_arg(self):
+        from server.services.network.models import WiFiInfo
+        from server.services.network.wifi import _try_nmcli
+
+        nmcli_out = (
+            "yes:Home\\:Net:AA\\:BB\\:CC\\:DD\\:EE\\:FF:Infra:6:2437 MHz:130 Mbit/s:78:WPA2\n"
+            "no:GuestNet:11\\:22\\:33\\:44\\:55\\:66:Infra:1:2412 MHz:65 Mbit/s:45:\n"
+        )
+        wifi_info = WiFiInfo()
+        with (
+            patch("server.services.network.wifi.which", return_value="/usr/bin/nmcli"),
+            patch("server.services.network.wifi.run_command", return_value=(0, nmcli_out, "")),
+        ):
+            _try_nmcli(wifi_info)
+
+        assert wifi_info.connected is True
+        assert wifi_info.ssid == "Home:Net"
+        assert wifi_info.signal_percent == 78
+        assert wifi_info.source == "nmcli"
+        assert len(wifi_info.nearby) == 2
+        assert wifi_info.nearby[1].security == "Open"
+
+    def test_network_catalog_loads_all_providers_and_ipv6(self):
+        from server.services.network.utils import (
+            DEFAULT_PING_TARGET,
+            DEFAULT_PING_TARGETS,
+            KNOWN_DNS_PROVIDERS,
+            _load_network_catalog,
+            get_known_dns_provider,
+        )
+
+        ping_targets, default_target, providers = _load_network_catalog()
+        assert ping_targets == DEFAULT_PING_TARGETS
+        assert default_target == DEFAULT_PING_TARGET
+        assert providers == KNOWN_DNS_PROVIDERS
+        assert default_target in ping_targets
+        assert len(providers) == 5
+
+        for addresses, provider_name in providers:
+            assert addresses
+            for address in addresses:
+                assert get_known_dns_provider(address) == provider_name

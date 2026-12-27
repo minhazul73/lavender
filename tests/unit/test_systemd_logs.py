@@ -77,3 +77,49 @@ def test_get_recent_logs_handles_none_and_byte_arrays_and_priority():
         assert logs[3]["message"].endswith("…")
         assert len(logs[3]["message"]) == 201
 
+
+def test_list_services_uses_service_flag_and_sudo_fallback():
+    from server.services.systemd import (
+        SYSTEMCTL_BIN,
+        SYSTEMD_SERVICE_FLAG,
+        SYSTEMD_USER_FLAG,
+        get_all_units,
+        list_services,
+    )
+
+    user_out = "demo.service loaded active running Demo User Service\n"
+    sys_out = "ssh.service loaded active running OpenBSD Secure Shell server\n"
+
+    with (
+        patch(
+            "server.services.systemd.run_command",
+            side_effect=[(0, user_out, ""), (1, "", "denied")],
+        ) as mock_run,
+        patch(
+            "server.services.systemd.run_sudo_command",
+            return_value=(0, sys_out, ""),
+        ) as mock_sudo,
+    ):
+        services = list_services()
+
+    assert len(services) == 2
+    assert services[0]["scope"] == "user"
+    assert services[1]["scope"] == "system"
+    user_cmd = mock_run.call_args_list[0].args[0]
+    sys_cmd = mock_run.call_args_list[1].args[0]
+    assert user_cmd[:3] == [SYSTEMCTL_BIN, SYSTEMD_USER_FLAG, "list-units"]
+    assert SYSTEMD_SERVICE_FLAG in user_cmd
+    assert sys_cmd[:2] == [SYSTEMCTL_BIN, "list-units"]
+    assert SYSTEMD_SERVICE_FLAG in sys_cmd
+    mock_sudo.assert_called_once_with(sys_cmd, timeout=15)
+
+    with (
+        patch("server.services.systemd.run_command", return_value=(0, user_out, "")) as mock_run_units,
+        patch("server.services.systemd.run_sudo_command", return_value=(0, sys_out, "")) as mock_sudo_units,
+    ):
+        units = get_all_units()
+
+    assert len(units) == 2
+    assert SYSTEMD_SERVICE_FLAG not in mock_run_units.call_args.args[0]
+    assert SYSTEMD_SERVICE_FLAG not in mock_sudo_units.call_args.args[0]
+

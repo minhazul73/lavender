@@ -1,6 +1,11 @@
 from unittest.mock import patch
 
-from server.services.packages import AptManager
+from server.services.packages import (
+    APT_ENV_VARS,
+    APT_GET_BASE_CMD,
+    DPKG_FORCE_OPTIONS,
+    AptManager,
+)
 
 
 class TestAptManager:
@@ -26,6 +31,21 @@ class TestAptManager:
             "apt-get", "-y", "-o", "Dpkg::Options::=--force-confdef",
             "-o", "Dpkg::Options::=--force-confold", "install", "--only-upgrade", "htop"
         ]
+
+    def test_apt_command_constants_are_tuples_and_isolated(self):
+        mgr = AptManager()
+        assert APT_ENV_VARS == ("DEBIAN_FRONTEND=noninteractive", "NEEDRESTART_MODE=a")
+        assert DPKG_FORCE_OPTIONS == (
+            "-o",
+            "Dpkg::Options::=--force-confdef",
+            "-o",
+            "Dpkg::Options::=--force-confold",
+        )
+        assert APT_GET_BASE_CMD == ("env", *APT_ENV_VARS, "apt-get", "-y", *DPKG_FORCE_OPTIONS)
+        # Returned command lists must not alias shared mutable state
+        install_cmd = mgr.get_install_command("htop")
+        install_cmd.append("--extra")
+        assert "--extra" not in mgr.get_install_command("htop")
 
     @patch("server.services.packages.run_command")
     def test_get_installed_packages(self, mock_run):

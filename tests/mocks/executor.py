@@ -57,9 +57,9 @@ class MockCommandExecutor:
         self,
         uid: int,
         cmd: list[str],
-        timeout: float = 15.0,
+        timeout_sec: float = 15.0,
     ) -> CommandResult:
-        self.calls.append({"type": "run_as_user", "uid": uid, "cmd": cmd, "timeout": timeout})
+        self.calls.append({"type": "run_as_user", "uid": uid, "cmd": cmd, "timeout": timeout_sec})
         return self._resolve(cmd)
 
     def run_sync(

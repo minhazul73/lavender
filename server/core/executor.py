@@ -60,7 +60,7 @@ class CommandExecutor(Protocol):
         """Run a command with data piped to stdin (e.g., sudo -S, chpasswd)."""
         ...
 
-    async def run_as_user(self, uid: int, cmd: list[str], timeout: float = 15.0) -> CommandResult:
+    async def run_as_user(self, uid: int, cmd: list[str], timeout_sec: float = 15.0) -> CommandResult:
         """Run command with user environment for systemd --user."""
         ...
 
@@ -126,7 +126,8 @@ class SystemCommandExecutor:
                 stderr=asyncio.subprocess.PIPE,
                 env=env,
             )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout_val)
+            async with asyncio.timeout(timeout_val):
+                stdout, stderr = await proc.communicate()
             return CommandResult(
                 returncode=proc.returncode if proc.returncode is not None else 0,
                 stdout=stdout.decode("utf-8", errors="replace").strip(),
@@ -162,9 +163,8 @@ class SystemCommandExecutor:
                 stderr=asyncio.subprocess.PIPE,
                 env=env,
             )
-            stdout, stderr = await asyncio.wait_for(
-                proc.communicate(input=stdin_data.encode()), timeout=timeout_val
-            )
+            async with asyncio.timeout(timeout_val):
+                stdout, stderr = await proc.communicate(input=stdin_data.encode())
             return CommandResult(
                 returncode=proc.returncode if proc.returncode is not None else 0,
                 stdout=stdout.decode("utf-8", errors="replace").strip(),
@@ -183,13 +183,13 @@ class SystemCommandExecutor:
         self,
         uid: int,
         cmd: list[str],
-        timeout: float = 15.0,
+        timeout_sec: float = 15.0,
     ) -> CommandResult:
         env_overrides = {
             "XDG_RUNTIME_DIR": f"/run/user/{uid}",
             "DBUS_SESSION_BUS_ADDRESS": f"unix:path=/run/user/{uid}/systemd/private",
         }
-        return await self.run(cmd, timeout=timeout, env_overrides=env_overrides)
+        return await self.run(cmd, timeout_sec=timeout_sec, env_overrides=env_overrides)
 
     def run_sync(
         self, cmd: list[str], timeout: float = 15.0, env_overrides: dict[str, str] | None = None

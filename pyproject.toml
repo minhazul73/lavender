@@ -24,7 +24,7 @@ dependencies = [
 include = ["server*"]
 
 [tool.setuptools.package-data]
-server = ["dist/**/*"]
+server = ["dist/**/*", "services/network/*.json"]
 
 [project.optional-dependencies]
 dev = [
