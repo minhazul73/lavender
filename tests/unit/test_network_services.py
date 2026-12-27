@@ -140,3 +140,45 @@ class TestNetworkInterfaceParsers:
         assert eth0["rx_bytes_fmt"] == "2.0 KB"
         assert _determine_interface_category("br-lan") == "bridge"
         assert _determine_interface_category("wwan0") == "cellular"
+
+
+class TestNetworkConstantsAndDiagnostics:
+    """Unit tests for centralized network IP constants and lookup helpers."""
+
+    def test_known_dns_provider_mappings(self):
+        from server.services.network.utils import (
+            DEFAULT_PING_TARGET,
+            DEFAULT_PING_TARGETS,
+            LOOPBACK_ADDR,
+            SYSTEMD_STUB_DNS_IP,
+            get_known_dns_provider,
+        )
+
+        assert DEFAULT_PING_TARGET in DEFAULT_PING_TARGETS
+        assert get_known_dns_provider("") == "Unknown"
+        assert get_known_dns_provider(LOOPBACK_ADDR) == "Local Stub Resolver"
+        assert get_known_dns_provider(SYSTEMD_STUB_DNS_IP) == "Local Stub Resolver"
+        assert get_known_dns_provider("::1") == "Local Stub Resolver"
+        assert get_known_dns_provider("1.1.1.1") == "Cloudflare DNS"
+        assert get_known_dns_provider("8.8.8.8") == "Google Public DNS"
+        assert get_known_dns_provider("9.9.9.9") == "Quad9"
+        assert get_known_dns_provider("208.67.222.222") == "OpenDNS"
+        assert get_known_dns_provider("94.140.14.14") == "AdGuard DNS"
+        assert get_known_dns_provider("192.168.1.1") == "Local Router / Gateway"
+        assert get_known_dns_provider("203.0.113.10") == "ISP / Custom DNS"
+
+    def test_ping_test_defaults_to_configured_target(self):
+        from server.services.network.diagnostics import ping_test
+        from server.services.network.utils import DEFAULT_PING_TARGET
+
+        ping_out = (
+            "3 packets transmitted, 3 received, 0% packet loss, time 2003ms\n"
+            "rtt min/avg/max/mdev = 10.1/12.3/15.0/2.0 ms\n"
+        )
+        with patch("server.services.network.diagnostics.run_command", return_value=(0, ping_out, "")) as mock_run:
+            result = ping_test("   ", count=3)
+
+        assert result["target"] == DEFAULT_PING_TARGET
+        assert result["success"] is True
+        assert result["avg_latency"] == 12.3
+        assert mock_run.call_args.args[0][-1] == DEFAULT_PING_TARGET

@@ -4,10 +4,10 @@ Network diagnostics: ping tests and summaries.
 import re
 
 from server.services.network.models import NetworkSummary, PingResult
-from server.services.network.utils import format_bytes, run_command
+from server.services.network.utils import DEFAULT_PING_TARGET, format_bytes, run_command
 
 
-def ping_test(target: str = "8.8.8.8", count: int = 3) -> dict:
+def ping_test(target: str = DEFAULT_PING_TARGET, count: int = 3) -> dict:
     """
     Run ping test supporting both standard iputils and busybox formats.
 
@@ -18,7 +18,7 @@ def ping_test(target: str = "8.8.8.8", count: int = 3) -> dict:
     Returns:
         Dictionary containing ping statistics
     """
-    target = target.strip() or "8.8.8.8"
+    target = target.strip() or DEFAULT_PING_TARGET
     if not re.match(r"^[a-zA-Z0-9.:_-]+$", target):
         return {
             "target": target,

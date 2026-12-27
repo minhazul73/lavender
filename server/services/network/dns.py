@@ -7,7 +7,7 @@ import socket
 import time
 
 from server.services.network.models import DNSInfo, DNSLookupResult, DNSServer
-from server.services.network.utils import get_known_dns_provider, run_command
+from server.services.network.utils import SYSTEMD_STUB_DNS_IP, get_known_dns_provider, run_command
 from server.utils.cmd import which
 
 
@@ -115,7 +115,7 @@ def _normalize_stub_servers(
         raw_servers = [s for s in raw_servers if not s.startswith("127.")]
 
     if not raw_servers and has_local_stub:
-        raw_servers = ["127.0.0.53"]
+        raw_servers = [SYSTEMD_STUB_DNS_IP]
 
     return raw_servers, has_local_stub
 
@@ -161,7 +161,7 @@ def get_dns_info() -> dict:
         servers=_build_dns_servers(raw_servers),
         upstream_ips=raw_servers,
         has_local_stub=has_local_stub,
-        stub_ip="127.0.0.53" if has_local_stub else None,
+        stub_ip=SYSTEMD_STUB_DNS_IP if has_local_stub else None,
         search_domains=search_domains,
         resolver_type="systemd-resolved" if has_local_stub else "direct",
     )
