@@ -14,6 +14,8 @@ from server.utils.memory import (
     parse_meminfo_text,
 )
 
+PROC_MEMINFO_READ_ERROR = f"Cannot read {PROC_MEMINFO_PATH}"
+
 
 def run_command(cmd: list[str], timeout: int = 30) -> tuple[int, str, str]:
     """Execute command via system executor synchronously."""
@@ -228,7 +230,7 @@ def get_memory_info() -> dict:
                 for line in f if len(p := line.strip().split(": ")) == 2
             }
     except Exception:
-        return {"error": "Cannot read /proc/meminfo"}
+        return {"error": PROC_MEMINFO_READ_ERROR}
 
 
 def get_memory_human() -> dict:
@@ -239,7 +241,7 @@ def get_memory_human() -> dict:
     """
     text = get_sysfs_reader().read_file(PROC_MEMINFO_PATH)
     if text is None:
-        return {"raw": "", "error": "Cannot read /proc/meminfo", "parsed": {}}
+        return {"raw": "", "error": PROC_MEMINFO_READ_ERROR, "parsed": {}}
 
     meminfo = parse_meminfo_text(text)
     if not meminfo or meminfo.get("MemTotal", 0) <= 0:
