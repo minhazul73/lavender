@@ -1,13 +1,20 @@
-from unittest.mock import patch
+from contextlib import asynccontextmanager
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from server.auth.bridge import run_command_async, run_sudo_async, run_user_service_async
+from server.auth.bridge import (
+    run_command_async,
+    run_sudo_async,
+    run_user_service_async,
+    verify_sudo_password,
+)
 
 
-async def _timeout_side_effect(coro, *args, **kwargs):
-    coro.close()
+@asynccontextmanager
+async def _timeout_ctx(_delay):
     raise TimeoutError()
+    yield  # pragma: no cover
 
 
 @pytest.mark.asyncio
@@ -19,25 +26,44 @@ async def test_run_command_async_success():
 
 @pytest.mark.asyncio
 async def test_run_command_async_timeout():
-    code, out, err = await run_command_async(["sleep", "2"], timeout=0.1)
+    code, out, err = await run_command_async(["sleep", "2"], timeout_sec=0.1)
     assert code == -1
     assert "timed out" in err.lower()
 
 
 @pytest.mark.asyncio
 async def test_run_sudo_async_timeout_handling():
-    with patch("server.auth.bridge.asyncio.wait_for", side_effect=_timeout_side_effect):
-        code, out, err = await run_sudo_async(["apt-get", "upgrade"], password=None, timeout=1)
+    with patch("server.core.executor.asyncio.timeout", side_effect=_timeout_ctx):
+        code, out, err = await run_sudo_async(["apt-get", "upgrade"], password=None, timeout_sec=1)
         assert code == -1
         assert "timed out" in err.lower()
 
 
 @pytest.mark.asyncio
 async def test_run_user_service_async_timeout_handling():
-    with patch("server.auth.bridge.asyncio.wait_for", side_effect=_timeout_side_effect):
-        code, out, err = await run_user_service_async(1000, ["systemctl", "--user", "status"], timeout=1)
+    with patch("server.core.executor.asyncio.timeout", side_effect=_timeout_ctx):
+        code, out, err = await run_user_service_async(1000, ["systemctl", "--user", "status"], timeout_sec=1)
         assert code == -1
         assert "timed out" in err.lower()
+
+
+@pytest.mark.asyncio
+async def test_verify_sudo_password_timeout_kills_process():
+    fake_proc = MagicMock()
+    fake_proc.communicate = AsyncMock(return_value=(b"", b""))
+    fake_proc.kill = MagicMock()
+    fake_proc.wait = AsyncMock(return_value=-9)
+
+    with (
+        patch("server.auth.bridge.asyncio.create_subprocess_exec", AsyncMock(return_value=fake_proc)),
+        patch("server.auth.bridge.asyncio.timeout", side_effect=_timeout_ctx),
+    ):
+        ok, err = await verify_sudo_password("secret")
+
+    assert ok is False
+    assert "timed out" in err.lower()
+    fake_proc.kill.assert_called_once()
+    fake_proc.wait.assert_awaited_once()
 
 
 def test_auth_bridge_handles_missing_spwd(monkeypatch):

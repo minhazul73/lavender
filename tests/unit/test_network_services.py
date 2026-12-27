@@ -182,3 +182,25 @@ class TestNetworkConstantsAndDiagnostics:
         assert result["success"] is True
         assert result["avg_latency"] == 12.3
         assert mock_run.call_args.args[0][-1] == DEFAULT_PING_TARGET
+
+    def test_try_nmcli_populates_active_wifi_without_interface_arg(self):
+        from server.services.network.models import WiFiInfo
+        from server.services.network.wifi import _try_nmcli
+
+        nmcli_out = (
+            "yes:Home\\:Net:AA\\:BB\\:CC\\:DD\\:EE\\:FF:Infra:6:2437 MHz:130 Mbit/s:78:WPA2\n"
+            "no:GuestNet:11\\:22\\:33\\:44\\:55\\:66:Infra:1:2412 MHz:65 Mbit/s:45:\n"
+        )
+        wifi_info = WiFiInfo()
+        with (
+            patch("server.services.network.wifi.which", return_value="/usr/bin/nmcli"),
+            patch("server.services.network.wifi.run_command", return_value=(0, nmcli_out, "")),
+        ):
+            _try_nmcli(wifi_info)
+
+        assert wifi_info.connected is True
+        assert wifi_info.ssid == "Home:Net"
+        assert wifi_info.signal_percent == 78
+        assert wifi_info.source == "nmcli"
+        assert len(wifi_info.nearby) == 2
+        assert wifi_info.nearby[1].security == "Open"

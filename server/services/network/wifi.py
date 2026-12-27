@@ -68,12 +68,11 @@ def _parse_nmcli_wifi_line(line: str) -> WiFiNetwork | None:
     )
 
 
-def _try_nmcli(primary_iface: str, wifi_data: WiFiInfo) -> None:
+def _try_nmcli(wifi_data: WiFiInfo) -> None:
     """
     Try to gather WiFi info via nmcli. Updates wifi_data in place.
 
     Args:
-        primary_iface: Primary WiFi interface name
         wifi_data: WiFiInfo dataclass to populate
     """
     if not which("nmcli"):
@@ -293,7 +292,7 @@ def get_wifi_info() -> dict:
     primary_iface = wifi_data.interface
 
     # 1. Try nmcli
-    _try_nmcli(primary_iface, wifi_data)
+    _try_nmcli(wifi_data)
 
     # 2. Try iwconfig
     _try_iwconfig(primary_iface, wifi_data)
