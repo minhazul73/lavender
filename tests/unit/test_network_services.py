@@ -204,3 +204,24 @@ class TestNetworkConstantsAndDiagnostics:
         assert wifi_info.source == "nmcli"
         assert len(wifi_info.nearby) == 2
         assert wifi_info.nearby[1].security == "Open"
+
+    def test_network_catalog_loads_all_providers_and_ipv6(self):
+        from server.services.network.utils import (
+            DEFAULT_PING_TARGET,
+            DEFAULT_PING_TARGETS,
+            KNOWN_DNS_PROVIDERS,
+            _load_network_catalog,
+            get_known_dns_provider,
+        )
+
+        ping_targets, default_target, providers = _load_network_catalog()
+        assert ping_targets == DEFAULT_PING_TARGETS
+        assert default_target == DEFAULT_PING_TARGET
+        assert providers == KNOWN_DNS_PROVIDERS
+        assert default_target in ping_targets
+        assert len(providers) == 5
+
+        for addresses, provider_name in providers:
+            assert addresses
+            for address in addresses:
+                assert get_known_dns_provider(address) == provider_name
