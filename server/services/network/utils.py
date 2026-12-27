@@ -1,50 +1,32 @@
 """
 Utility functions for network service.
 """
+import json
+from pathlib import Path
 
 from server.core.executor import get_executor
 
 LOOPBACK_ADDR = "127.0.0.1"
 SYSTEMD_STUB_DNS_IP = "127.0.0.53"
-CLOUDFLARE_PRIMARY_DNS = "1.1.1.1"
-GOOGLE_PRIMARY_DNS = "8.8.8.8"
-DEFAULT_PING_TARGETS: tuple[str, ...] = (CLOUDFLARE_PRIMARY_DNS, GOOGLE_PRIMARY_DNS)
-DEFAULT_PING_TARGET = GOOGLE_PRIMARY_DNS
 
-CLOUDFLARE_DNS_IPS: frozenset[str] = frozenset({
-    CLOUDFLARE_PRIMARY_DNS,
-    "1.0.0.1",
-    "2606:4700:4700::1111",
-    "2606:4700:4700::1001",
-})
-GOOGLE_DNS_IPS: frozenset[str] = frozenset({
-    GOOGLE_PRIMARY_DNS,
-    "8.8.4.4",
-    "2001:4860:4860::8888",
-    "2001:4860:4860::8844",
-})
-QUAD9_DNS_IPS: frozenset[str] = frozenset({
-    "9.9.9.9",
-    "149.112.112.112",
-    "2620:fe::fe",
-    "2620:fe::9",
-})
-OPENDNS_IPS: frozenset[str] = frozenset({
-    "208.67.222.222",
-    "208.67.220.220",
-})
-ADGUARD_DNS_IPS: frozenset[str] = frozenset({
-    "94.140.14.14",
-    "94.140.15.15",
-})
+_NETWORK_CATALOG_PATH = Path(__file__).with_name("dns_providers.json")
 
-KNOWN_DNS_PROVIDERS: tuple[tuple[frozenset[str], str], ...] = (
-    (CLOUDFLARE_DNS_IPS, "Cloudflare DNS"),
-    (GOOGLE_DNS_IPS, "Google Public DNS"),
-    (QUAD9_DNS_IPS, "Quad9"),
-    (OPENDNS_IPS, "OpenDNS"),
-    (ADGUARD_DNS_IPS, "AdGuard DNS"),
-)
+
+def _load_network_catalog(
+    path: Path = _NETWORK_CATALOG_PATH,
+) -> tuple[tuple[str, ...], str, tuple[tuple[frozenset[str], str], ...]]:
+    """Load default ping targets and well-known public DNS provider mappings."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    ping_targets = tuple(str(target) for target in data["default_ping_targets"])
+    default_target = str(data["default_ping_target"])
+    providers = tuple(
+        (frozenset(str(addr) for addr in addresses), str(provider))
+        for provider, addresses in data["providers"].items()
+    )
+    return ping_targets, default_target, providers
+
+
+DEFAULT_PING_TARGETS, DEFAULT_PING_TARGET, KNOWN_DNS_PROVIDERS = _load_network_catalog()
 
 PRIVATE_IP_PREFIXES: tuple[str, ...] = (
     "192.168.",
