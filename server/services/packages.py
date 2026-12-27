@@ -9,6 +9,24 @@ from typing import Any
 
 from server.utils.subprocess import run_command, run_sudo_command
 
+APT_ENV_VARS: tuple[str, ...] = (
+    "DEBIAN_FRONTEND=noninteractive",
+    "NEEDRESTART_MODE=a",
+)
+DPKG_FORCE_OPTIONS: tuple[str, ...] = (
+    "-o",
+    "Dpkg::Options::=--force-confdef",
+    "-o",
+    "Dpkg::Options::=--force-confold",
+)
+APT_GET_BASE_CMD: tuple[str, ...] = (
+    "env",
+    *APT_ENV_VARS,
+    "apt-get",
+    "-y",
+    *DPKG_FORCE_OPTIONS,
+)
+
 
 def _extract_upgradable_from(line: str) -> str:
     """Extract the installed version from an '[upgradable from: <ver>]' marker."""
@@ -307,50 +325,15 @@ class AptManager(BasePackageManager):
         }
 
     def get_upgrade_command(self, package: str | None = None) -> list[str]:
-        base = [
-            "env",
-            "DEBIAN_FRONTEND=noninteractive",
-            "NEEDRESTART_MODE=a",
-            "apt-get",
-            "-y",
-            "-o",
-            "Dpkg::Options::=--force-confdef",
-            "-o",
-            "Dpkg::Options::=--force-confold",
-        ]
         if package:
-            return base + ["install", "--only-upgrade", package]
-        return base + ["upgrade", "--with-new-pkgs"]
+            return [*APT_GET_BASE_CMD, "install", "--only-upgrade", package]
+        return [*APT_GET_BASE_CMD, "upgrade", "--with-new-pkgs"]
 
     def get_install_command(self, package: str) -> list[str]:
-        return [
-            "env",
-            "DEBIAN_FRONTEND=noninteractive",
-            "NEEDRESTART_MODE=a",
-            "apt-get",
-            "-y",
-            "-o",
-            "Dpkg::Options::=--force-confdef",
-            "-o",
-            "Dpkg::Options::=--force-confold",
-            "install",
-            package,
-        ]
+        return [*APT_GET_BASE_CMD, "install", package]
 
     def get_remove_command(self, package: str) -> list[str]:
-        return [
-            "env",
-            "DEBIAN_FRONTEND=noninteractive",
-            "NEEDRESTART_MODE=a",
-            "apt-get",
-            "-y",
-            "-o",
-            "Dpkg::Options::=--force-confdef",
-            "-o",
-            "Dpkg::Options::=--force-confold",
-            "remove",
-            package,
-        ]
+        return [*APT_GET_BASE_CMD, "remove", package]
 
 
 class PacmanManager(BasePackageManager):
